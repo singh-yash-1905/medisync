@@ -3,15 +3,16 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuLogIn, LuCalendarCheck, LuStethoscope, LuClipboardList } from "react-icons/lu";
 import { Context } from "../main";
-import axios from "axios";
+import api from "../api";
 import Logo from "./Logo";
+import DemoLogin from "./DemoLogin";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { isAuthenticated, setIsAuthenticated } = useContext(Context);
+  const { isAuthenticated, setIsAuthenticated, setUser } = useContext(Context);
 
   const navigateTo = useNavigate();
 
@@ -20,9 +21,9 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await axios
+      await api
         .post(
-          "http://localhost:4000/api/v1/user/staff/login",
+          "/user/staff/login",
           { email, password },
           {
             withCredentials: true,
@@ -31,6 +32,7 @@ const Login = () => {
         )
         .then((res) => {
           toast.success(res.data.message);
+          setUser(res.data.user);
           setIsAuthenticated(true);
           navigateTo("/");
           setEmail("");
@@ -79,6 +81,7 @@ const Login = () => {
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
             <LuLogIn /> {loading ? "Signing in..." : "Sign in"}
           </button>
+          <DemoLogin />
         </form>
       </div>
     </div>

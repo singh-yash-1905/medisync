@@ -2,19 +2,19 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuUsers, LuShieldCheck, LuClipboardList } from "react-icons/lu";
-import axios from "axios";
+import api from "../api";
 
 // Which backend route creates which kind of staff account.
 const staffRoles = [
   {
     role: "Receptionist",
-    url: "http://localhost:4000/api/v1/user/receptionist/addnew",
+    url: "/user/receptionist/addnew",
     icon: <LuClipboardList />,
     text: "Books walk-in patients, manages appointments, reads messages.",
   },
   {
     role: "Admin",
-    url: "http://localhost:4000/api/v1/user/admin/addnew",
+    url: "/user/admin/addnew",
     icon: <LuShieldCheck />,
     text: "Full access, including adding doctors and staff.",
   },
@@ -46,7 +46,7 @@ const AddStaff = () => {
     setLoading(true);
     try {
       const { url } = staffRoles.find((r) => r.role === role);
-      const { data } = await axios.post(url, form, {
+      const { data } = await api.post(url, form, {
         withCredentials: true,
         headers: { "Content-Type": "application/json" },
       });

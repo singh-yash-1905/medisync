@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import validator from "validator";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 
@@ -66,6 +66,30 @@ const userSchema = new mongoose.Schema({
         public_id: String,
         url: String
     },
+    // Doctors only: printed on prescriptions. Indian rules (NMC) require the
+    // doctor's registration number on every prescription.
+    registrationNumber: { type: String, trim: true, maxLength: 40 },
+    qualifications: { type: String, trim: true, maxLength: 120 }, // "MBBS, MD (Medicine)"
+    // Patients: when they agreed to the privacy notice (DPDP Act: consent must
+    // be recorded, and must be specific and informed).
+    privacyConsentAt: Date,
+    // Doctors only: weekly working hours and leave days. Empty means the
+    // clinic default (see utils/schedule.js). Changed from the dashboard.
+    schedule: {
+        type: new mongoose.Schema(
+            {
+                workingDays: [Number],
+                startTime: String,
+                endTime: String,
+                breakStart: String,
+                breakEnd: String,
+                slotMinutes: Number,
+                unavailableDates: [String],
+            },
+            { _id: false }
+        ),
+        default: undefined,
+    },
         
 });
 
@@ -93,5 +117,8 @@ userSchema.methods.generateJsonWebToken = function () {
     });
 
 };
+
+// Doctor lists filter by role (and department), so index those fields.
+userSchema.index({ role: 1, doctorDepartment: 1 });
 
 export const User = mongoose.model("User", userSchema);

@@ -1,0 +1,40 @@
+# Render "Blueprint": everything Render needs to deploy MediSync as ONE web service.
+# On render.com: New -> Blueprint -> pick this GitHub repository.
+#   - The website is served at /, the staff dashboard at /admin, the API at /api/v1.
+#   - Render asks only for the values marked `sync: false` (they never go in git).
+# Full walkthrough: DEPLOYMENT.md
+services:
+  - type: web
+    name: medisync
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to India
+    buildCommand: npm run render-build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET_KEY
+        generateValue: true # Render creates a long random secret
+      - key: JWT_EXPIRES
+        value: 7d
+      - key: COOKIE_EXPIRE
+        value: 7
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: TRUST_PROXY
+        value: 1 # Render's load balancer
+      - key: CLINIC_TIMEZONE
+        value: Asia/Kolkata
+      # Public demo: one-click "Try as Doctor/Receptionist/Admin/Patient" logins,
+      # demo data refreshed on every start. Set to false for a real clinic.
+      - key: DEMO_MODE
+        value: "true"
+      # Asked for when you create the Blueprint:
+      - key: MONGO_URI # MongoDB Atlas connection string
+        sync: false
+      - key: ADMIN_EMAIL # your own (private) admin login
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

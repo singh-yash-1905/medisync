@@ -9,8 +9,12 @@ import {
   LuMail,
   LuLogOut,
   LuMenu,
+  LuCalendarClock,
+  LuSun,
+  LuList,
+  LuBarChart3,
 } from "react-icons/lu";
-import axios from "axios";
+import api from "../api";
 import { toast } from "react-toastify";
 import { Context } from "../main";
 import Logo from "./Logo";
@@ -18,9 +22,13 @@ import Logo from "./Logo";
 // Each link lists the roles that may see it. The backend enforces the same rules.
 const links = [
   { to: "/", label: "Overview", icon: <LuLayoutDashboard />, end: true, roles: ["Admin", "Receptionist"] },
-  { to: "/", label: "My appointments", icon: <LuLayoutDashboard />, end: true, roles: ["Doctor"] },
+  { to: "/", label: "Today", icon: <LuSun />, end: true, roles: ["Doctor"] },
+  { to: "/appointments", label: "All appointments", icon: <LuList />, roles: ["Doctor"] },
+  { to: "/analytics", label: "Analytics", icon: <LuBarChart3 />, roles: ["Admin"] },
   { to: "/appointment/new", label: "Book appointment", icon: <LuCalendarPlus />, roles: ["Admin", "Receptionist"] },
   { to: "/doctors", label: "Doctors", icon: <LuStethoscope />, roles: ["Admin", "Receptionist"] },
+  { to: "/schedule", label: "My schedule", icon: <LuCalendarClock />, roles: ["Doctor"] },
+  { to: "/schedule", label: "Doctor schedules", icon: <LuCalendarClock />, roles: ["Admin"] },
   { to: "/messages", label: "Messages", icon: <LuMail />, roles: ["Admin", "Receptionist"] },
   { to: "/doctor/addnew", label: "Add doctor", icon: <LuUserPlus />, roles: ["Admin"] },
   { to: "/staff/addnew", label: "Add staff", icon: <LuUsers />, roles: ["Admin"] },
@@ -31,8 +39,8 @@ const Sidebar = () => {
   const { setIsAuthenticated, user } = useContext(Context);
 
   const handleLogout = async () => {
-    await axios
-      .get("http://localhost:4000/api/v1/user/staff/logout", {
+    await api
+      .get("/user/staff/logout", {
         withCredentials: true,
       })
       .then((res) => {

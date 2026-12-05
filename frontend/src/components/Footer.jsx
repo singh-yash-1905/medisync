@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { LuMail, LuMapPin } from "react-icons/lu";
 import Logo from "./Logo";
+import { DASHBOARD_URL } from "../utils/links";
 
 const hours = [
   { day: "Monday - Friday", time: "9:00 AM - 9:00 PM" },
@@ -24,6 +25,7 @@ const Footer = () => {
             <li><Link to="/appointment">Book appointment</Link></li>
             <li><Link to="/about">About us</Link></li>
             <li><Link to="/register">Create account</Link></li>
+            <li><a href={DASHBOARD_URL}>Staff login</a></li>
           </ul>
         </div>
         <div>

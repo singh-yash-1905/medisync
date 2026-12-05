@@ -171,7 +171,9 @@ Base URL: `http://localhost:4000/api/v1`
 | POST | `/user/patient/register` | anyone | Create a patient and log them in |
 | POST | `/user/login` | anyone | Body: `email, password, role`; the role must match the account. `confirmPassword` optional |
 | POST | `/user/staff/login` | Admin, Doctor, Receptionist | Body: `email, password`. Refuses patients (403) |
-| GET | `/user/doctors` | anyone | Doctors' public info only: name, department, photo |
+| GET | `/user/doctors` | anyone | Doctors' public info only: name, department, photo, working days and days off |
+| GET | `/user/doctor/:id/schedule` | Doctor (own), Admin | Working days, hours, break, slot length, leave dates |
+| PUT | `/user/doctor/:id/schedule` | Doctor (own), Admin | Save a schedule. Body: `workingDays` (0 = Sun ... 6 = Sat), `startTime`, `endTime`, `breakStart`, `breakEnd`, `slotMinutes` (10/15/20/30/45/60), `unavailableDates` |
 | GET | `/user/patient/me` | patient | The logged-in patient |
 | GET | `/user/patient/logout` | anyone | Log the patient out |
 | GET | `/user/staff/me` | staff | The logged-in staff member (includes `role`) |
@@ -180,17 +182,30 @@ Base URL: `http://localhost:4000/api/v1`
 | POST | `/user/admin/addnew` | Admin | Create another admin |
 | POST | `/user/receptionist/addnew` | Admin | Create a receptionist |
 | POST | `/user/doctor/addnew` | Admin | Create a doctor (multipart form; optional photo in field `docAvatar`, needs Cloudinary) |
-| POST | `/appointment/post` | Patient | Book for themself. Send `doctorId` (or doctor first + last name) |
+| GET | `/appointment/slots?doctorId=&date=` | anyone | That doctor's slots on that day, each `{ time, available }`. `working: false` plus a `reason` on days off |
+| POST | `/appointment/post` | Patient | Book for themself. Send `doctorId`, `appointment_date` and `appointment_time` (a free slot, e.g. `"10:30"`). A taken slot gives 409 |
 | POST | `/appointment/staff/post` | Admin, Receptionist | Book for a walk-in patient; linked to their account if the email matches one |
-| GET | `/appointment/getall` | Admin, Receptionist | All appointments, newest first |
-| GET | `/appointment/doctor/me` | Doctor | The logged-in doctor's appointments |
-| PUT | `/appointment/update/:id` | Admin, Receptionist, Doctor (own only) | Body `{ "status": "Accepted" }` (or `Pending` / `Rejected`). Other fields are ignored |
-| DELETE | `/appointment/delete/:id` | Admin | Delete an appointment |
+| GET | `/appointment/patient/me` | Patient | The patient's own appointments |
+| PUT | `/appointment/patient/cancel/:id` | Patient (own only) | Cancel an upcoming Pending/Accepted appointment |
+| GET | `/appointment/getall` | Admin, Receptionist | Appointments, newest first, one page at a time. Query: `?page=1&limit=20&status=Pending&search=priya`. Reply has `appointments`, `total`, `pages`, `stats` |
+| GET | `/appointment/doctor/me` | Doctor | The logged-in doctor's appointments (same query options as `/getall`) |
+| PUT | `/appointment/update/:id` | Admin, Receptionist, Doctor (own only) | Body `{ "status": "Accepted" }` (or `Pending` / `Rejected` / `Cancelled` / `Completed`). Other fields are ignored |
+| DELETE | `/appointment/delete/:id` | Admin | Delete an appointment (refused if it has a prescription) |
+| GET | `/prescription/appointment/:appointmentId` | Doctor (own), Admin | The visit and its prescription (`null` if none yet). **Not** receptionists |
+| PUT | `/prescription/appointment/:appointmentId` | Doctor (own) | Write or update: `diagnosis` (required), `complaints`, `vitals`, `medicines[]` (`name, dosage, frequency, duration, instructions`), `advice`, `followUpDate`. Marks the visit Completed |
+| GET | `/prescription/history/:appointmentId` | Doctor (own), Admin | The patient's earlier visits with their prescriptions, plus known allergies |
+| GET | `/appointment/doctor/today?date=` | Doctor | The day's patients in time order with a summary each (age, new or returning, last diagnosis, allergies), stats, and follow-ups due |
+| PUT | `/user/doctor/:id/profile` | Doctor (own), Admin | `registrationNumber`, `qualifications` (printed on prescriptions) |
+| GET | `/analytics/overview?days=30` | Admin | KPIs, daily trend, departments, busiest hours, booking channel, per-doctor utilisation (7, 30 or 90 days) |
+| GET | `/analytics/activity?limit=20` | Admin | Latest audit-log entries |
+| GET | `/prescription/patient/me` | Patient | All their prescriptions |
+| GET | `/prescription/patient/appointment/:appointmentId` | Patient (own) | One prescription (404 if it isn't theirs) |
 | POST | `/message/send` | anyone | Contact form: `firstName, lastName, email, phone, message` |
 | GET | `/message/getall` | Admin, Receptionist | All contact messages |
 
 Every response is JSON. Errors look like `{ "success": false, "message": "..." }`. Status codes: **400** bad input,
-**401** not logged in, **403** logged in but not allowed, **404** not found.
+**401** not logged in, **403** logged in but not allowed, **404** not found, **409** conflict (slot already taken),
+**429** too many requests (rate limit).
 
 ---
 
@@ -275,7 +290,7 @@ In the browser press `F12`:
 
 **"A patient books an appointment":**
 
-1. `frontend/src/components/AppointmentForm.jsx`, `handleAppointment`: `axios.post(".../appointment/post", {...})`
+1. `frontend/src/components/AppointmentForm.jsx`, `handleAppointment`: `api.post("/appointment/post", {...})` (`api` is the shared axios client in `src/api.js`)
 2. `Backend/app.js`: `app.use("/api/v1/appointment", appointmentRouter)` sends anything under that path to the router
 3. `Backend/router/appointmentRouter.js`: `router.post("/post", isPatientAuthenticated, postAppointment)`
 4. `Backend/middlewares/auth.js`, `isPatientAuthenticated`: is there a valid `patientToken`? Is the role Patient?

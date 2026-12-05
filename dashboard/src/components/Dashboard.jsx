@@ -1,8 +1,9 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import { Context } from "../main";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import api from "../api";
 import { toast } from "react-toastify";
+import { formatDate, formatTime } from "../utils/format";
 import {
   LuCalendarDays,
   LuClock,
@@ -15,10 +16,25 @@ import {
   LuInbox,
   LuCalendarPlus,
   LuSun,
+  LuChevronLeft,
+  LuChevronRight,
+  LuFileText,
 } from "react-icons/lu";
 
-const statusFilters = ["All", "Pending", "Accepted", "Rejected"];
-const today = new Date().toISOString().split("T")[0];
+const statusFilters = ["All", "Pending", "Accepted", "Completed", "No-show", "Rejected", "Cancelled"];
+const PAGE_SIZE = 10;
+const emptyStats = { total: 0, Pending: 0, Accepted: 0, Rejected: 0, Cancelled: 0, Completed: 0, today: 0 };
+
+// Waits until the user stops typing for `delay` ms before returning the new value,
+// so the search box sends one request instead of one per key press.
+const useDebounced = (value, delay = 300) => {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+};
 
 const Dashboard = () => {
   const { user } = useContext(Context);
@@ -26,45 +42,63 @@ const Dashboard = () => {
   const isAdmin = user.role === "Admin";
 
   const [appointments, setAppointments] = useState([]);
+  const [stats, setStats] = useState(emptyStats);
   const [doctorCount, setDoctorCount] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const debouncedSearch = useDebounced(search);
+
+  // The server does the filtering, searching, paging and counting. The browser
+  // only ever holds one page of rows, however big the hospital gets.
+  const loadAppointments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(isDoctor ? "/appointment/doctor/me" : "/appointment/getall", {
+        params: {
+          page,
+          limit: PAGE_SIZE,
+          search: debouncedSearch || undefined,
+          status: statusFilter === "All" ? undefined : statusFilter,
+        },
+      });
+      setAppointments(data.appointments);
+      setStats(data.stats);
+      setPages(data.pages);
+      setTotal(data.total);
+    } catch (error) {
+      setAppointments([]);
+      toast.error(error.response?.data?.message || "Couldn't load appointments");
+    } finally {
+      setLoading(false);
+    }
+  }, [isDoctor, page, debouncedSearch, statusFilter]);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // Doctors only get their own appointments; admins and receptionists get all.
-        const appointmentUrl = isDoctor
-          ? "http://localhost:4000/api/v1/appointment/doctor/me"
-          : "http://localhost:4000/api/v1/appointment/getall";
-        const { data } = await axios.get(appointmentUrl, { withCredentials: true });
-        setAppointments(data.appointments);
-        if (!isDoctor) {
-          const doctorRes = await axios.get("http://localhost:4000/api/v1/user/doctors", { withCredentials: true });
-          setDoctorCount(doctorRes.data.doctors.length);
-        }
-      } catch (error) {
-        setAppointments([]);
-      }
-    };
-    fetchData();
+    loadAppointments();
+  }, [loadAppointments]);
+
+  // A new search or filter starts again from page 1.
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, statusFilter]);
+
+  useEffect(() => {
+    if (isDoctor) return;
+    api
+      .get("/user/doctors")
+      .then(({ data }) => setDoctorCount(data.doctors.length))
+      .catch(() => setDoctorCount(0));
   }, [isDoctor]);
 
   const handleUpdateStatus = async (appointmentId, status) => {
     try {
-      const { data } = await axios.put(
-        `http://localhost:4000/api/v1/appointment/update/${appointmentId}`,
-        { status },
-        { withCredentials: true }
-      );
-      setAppointments((prevAppointments) =>
-        prevAppointments.map((appointment) =>
-          appointment._id === appointmentId
-            ? { ...appointment, status }
-            : appointment
-        )
-      );
+      const { data } = await api.put(`/appointment/update/${appointmentId}`, { status });
       toast.success(data.message);
+      loadAppointments(); // reload so the counts and the current filter stay correct
     } catch (error) {
       toast.error(error.response?.data?.message || "Update failed");
     }
@@ -74,36 +108,27 @@ const Dashboard = () => {
     const name = `${appointment.firstName} ${appointment.lastName}`;
     if (!window.confirm(`Delete the appointment for ${name}? This can't be undone.`)) return;
     try {
-      const { data } = await axios.delete(
-        `http://localhost:4000/api/v1/appointment/delete/${appointment._id}`,
-        { withCredentials: true }
-      );
-      setAppointments((prev) => prev.filter((a) => a._id !== appointment._id));
+      const { data } = await api.delete(`/appointment/delete/${appointment._id}`);
       toast.success(data.message);
+      // If that was the last row on this page, step back a page.
+      if (appointments.length === 1 && page > 1) setPage(page - 1);
+      else loadAppointments();
     } catch (error) {
       toast.error(error.response?.data?.message || "Delete failed");
     }
   };
 
-  // Real numbers, calculated from the data instead of hard-coded.
-  const countByStatus = (status) =>
-    appointments.filter((a) => a.status === status).length;
-  const todayCount = appointments.filter((a) => a.appointment_date.startsWith(today)).length;
-  const stats = [
-    { label: isDoctor ? "My appointments" : "Total appointments", value: appointments.length, icon: <LuCalendarDays />, tone: "tone-brand" },
-    { label: "Pending review", value: countByStatus("Pending"), icon: <LuClock />, tone: "tone-amber" },
-    { label: "Accepted", value: countByStatus("Accepted"), icon: <LuCheckCircle2 />, tone: "tone-green" },
+  const statCards = [
+    { label: isDoctor ? "My appointments" : "Total appointments", value: stats.total, icon: <LuCalendarDays />, tone: "tone-brand" },
+    { label: "Pending review", value: stats.Pending, icon: <LuClock />, tone: "tone-amber" },
+    { label: "Accepted", value: stats.Accepted, icon: <LuCheckCircle2 />, tone: "tone-green" },
     isDoctor
-      ? { label: "Today", value: todayCount, icon: <LuSun />, tone: "tone-sky" }
+      ? { label: "Today", value: stats.today, icon: <LuSun />, tone: "tone-sky" }
       : { label: "Registered doctors", value: doctorCount, icon: <LuStethoscope />, tone: "tone-sky" },
   ];
 
-  const query = search.trim().toLowerCase();
-  const visibleAppointments = appointments.filter((a) => {
-    const matchesStatus = statusFilter === "All" || a.status === statusFilter;
-    const text = `${a.firstName} ${a.lastName} ${a.doctor.firstName} ${a.doctor.lastName} ${a.department}`.toLowerCase();
-    return matchesStatus && text.includes(query);
-  });
+  const firstRow = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastRow = Math.min(page * PAGE_SIZE, total);
 
   return (
     <main className="main">
@@ -111,9 +136,9 @@ const Dashboard = () => {
         <div>
           <h2>Hello, {isDoctor ? `Dr. ${user.lastName}` : user.firstName} 👋</h2>
           <p>
-            {isDoctor && `You have ${todayCount} appointment(s) today. `}
-            {countByStatus("Pending") > 0
-              ? `${countByStatus("Pending")} appointment request(s) waiting for review.`
+            {`${stats.today} appointment(s) scheduled for today. `}
+            {stats.Pending > 0
+              ? `${stats.Pending} request(s) waiting for review.`
               : "All appointment requests have been reviewed."}
           </p>
           {!isDoctor && (
@@ -122,11 +147,11 @@ const Dashboard = () => {
             </Link>
           )}
         </div>
-        <img src="/doc.png" alt="" />
+        <img src={`${import.meta.env.BASE_URL}doc.png`} alt="" />
       </section>
 
       <section className="stats">
-        {stats.map((stat) => (
+        {statCards.map((stat) => (
           <div className="card stat" key={stat.label}>
             <span className={`icon ${stat.tone}`}>{stat.icon}</span>
             <div>
@@ -164,81 +189,135 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {visibleAppointments.length > 0 ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Patient</th>
-                  <th>Date</th>
-                  {!isDoctor && <th>Doctor</th>}
-                  <th>Department</th>
-                  <th>Status</th>
-                  <th>Visited</th>
-                  {isAdmin && <th></th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleAppointments.map((appointment) => (
-                  <tr key={appointment._id}>
-                    <td>
-                      <div className="person">
-                        <span className="avatar">
-                          {appointment.firstName[0]}
-                          {appointment.lastName[0]}
-                        </span>
-                        <div>
-                          {appointment.firstName} {appointment.lastName}
-                          <small>{appointment.email}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{appointment.appointment_date.substring(0, 10)}</td>
-                    {!isDoctor && (
-                      <td>Dr. {appointment.doctor.firstName} {appointment.doctor.lastName}</td>
-                    )}
-                    <td>{appointment.department}</td>
-                    <td>
-                      <select
-                        className={`status-select status-${appointment.status}`}
-                        value={appointment.status}
-                        onChange={(e) => handleUpdateStatus(appointment._id, e.target.value)}
-                        aria-label="Appointment status"
-                      >
-                        <option value="Pending">Pending</option>
-                        <option value="Accepted">Accepted</option>
-                        <option value="Rejected">Rejected</option>
-                      </select>
-                    </td>
-                    <td>
-                      {appointment.hasVisited ? (
-                        <span className="visited yes"><LuCheck /> Yes</span>
-                      ) : (
-                        <span className="visited no"><LuMinus /> No</span>
-                      )}
-                    </td>
-                    {/* Only admins may delete (the backend checks this too) */}
-                    {isAdmin && (
-                      <td>
-                        <button
-                          className="icon-btn danger"
-                          onClick={() => handleDelete(appointment)}
-                          title="Delete appointment"
-                          aria-label="Delete appointment"
-                        >
-                          <LuTrash2 />
-                        </button>
-                      </td>
-                    )}
+        {appointments.length > 0 ? (
+          <>
+            <div className={`table-wrap${loading ? " is-loading" : ""}`}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>When</th>
+                    {!isDoctor && <th>Doctor</th>}
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Visited</th>
+                    {(isAdmin || isDoctor) && <th></th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {appointments.map((appointment) => (
+                    <tr key={appointment._id}>
+                      <td>
+                        <div className="person">
+                          <span className="avatar">
+                            {appointment.firstName[0]}
+                            {appointment.lastName[0]}
+                          </span>
+                          <div>
+                            {appointment.firstName} {appointment.lastName}
+                            <small>{appointment.email}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="when">
+                          {formatDate(appointment.appointment_date)}
+                          <small>{appointment.appointment_time ? formatTime(appointment.appointment_time) : "No time set"}</small>
+                        </div>
+                      </td>
+                      {!isDoctor && (
+                        <td>Dr. {appointment.doctor.firstName} {appointment.doctor.lastName}</td>
+                      )}
+                      <td>{appointment.department}</td>
+                      <td>
+                        <select
+                          className={`status-select status-${appointment.status}`}
+                          value={appointment.status}
+                          onChange={(e) => handleUpdateStatus(appointment._id, e.target.value)}
+                          aria-label="Appointment status"
+                        >
+                          {statusFilters.slice(1).map((status) => (
+                            <option key={status} value={status}>{status}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        {appointment.hasVisited ? (
+                          <span className="visited yes"><LuCheck /> Yes</span>
+                        ) : (
+                          <span className="visited no"><LuMinus /> No</span>
+                        )}
+                      </td>
+                      {(isAdmin || isDoctor) && (
+                        <td>
+                          <div className="row-actions">
+                            {/* Doctors write prescriptions for accepted visits; admins can read them. */}
+                            {isDoctor && ["Accepted", "Completed"].includes(appointment.status) && (
+                              <Link to={`/prescription/${appointment._id}`} className="rx-link">
+                                <LuFileText /> {appointment.status === "Completed" ? "View Rx" : "Write Rx"}
+                              </Link>
+                            )}
+                            {isAdmin && appointment.status === "Completed" && (
+                              <Link to={`/prescription/${appointment._id}`} className="rx-link">
+                                <LuFileText /> View Rx
+                              </Link>
+                            )}
+                            {/* Only admins may delete (the backend checks this too) */}
+                            {isAdmin && (
+                              <button
+                                className="icon-btn danger"
+                                onClick={() => handleDelete(appointment)}
+                                title="Delete appointment"
+                                aria-label="Delete appointment"
+                              >
+                                <LuTrash2 />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="pagination">
+              <span>
+                Showing {firstRow}–{lastRow} of {total}
+              </span>
+              <div>
+                <button
+                  className="icon-btn"
+                  onClick={() => setPage(page - 1)}
+                  disabled={page <= 1 || loading}
+                  aria-label="Previous page"
+                >
+                  <LuChevronLeft />
+                </button>
+                <span>
+                  Page {page} of {pages}
+                </span>
+                <button
+                  className="icon-btn"
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= pages || loading}
+                  aria-label="Next page"
+                >
+                  <LuChevronRight />
+                </button>
+              </div>
+            </div>
+          </>
         ) : (
           <div className="empty">
             <LuInbox />
-            <p>{appointments.length ? "No appointments match your filters." : "No appointments yet."}</p>
+            <p>
+              {loading
+                ? "Loading appointments..."
+                : stats.total
+                ? "No appointments match your filters."
+                : "No appointments yet."}
+            </p>
           </div>
         )}
       </section>

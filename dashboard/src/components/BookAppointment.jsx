@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import axios from "axios";
+import api from "../api";
 import { LuCalendarPlus, LuUser, LuStethoscope } from "react-icons/lu";
+import { formatTime } from "../utils/format";
 
 const departmentsArray = [
   "Pediatrics",
@@ -30,6 +31,7 @@ const emptyForm = {
   department: "Pediatrics",
   doctorId: "",
   appointment_date: today,
+  appointment_time: "",
   hasVisited: false,
 };
 
@@ -39,17 +41,32 @@ const BookAppointment = () => {
   const [form, setForm] = useState(emptyForm);
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [slots, setSlots] = useState({ loading: false, working: true, reason: null, list: [] });
   const navigateTo = useNavigate();
 
   useEffect(() => {
     const fetchDoctors = async () => {
-      const { data } = await axios.get("http://localhost:4000/api/v1/user/doctors", {
+      const { data } = await api.get("/user/doctors", {
         withCredentials: true,
       });
       setDoctors(data.doctors);
     };
     fetchDoctors();
   }, []);
+
+  // Load the doctor's free times whenever the doctor or date changes.
+  const loadSlots = () => {
+    if (!form.doctorId || !form.appointment_date) {
+      setSlots({ loading: false, working: true, reason: null, list: [] });
+      return;
+    }
+    setSlots((s) => ({ ...s, loading: true }));
+    api
+      .get("/appointment/slots", { params: { doctorId: form.doctorId, date: form.appointment_date } })
+      .then(({ data }) => setSlots({ loading: false, working: data.working, reason: data.reason, list: data.slots }))
+      .catch(() => setSlots({ loading: false, working: false, reason: "Couldn't load times", list: [] }));
+  };
+  useEffect(loadSlots, [form.doctorId, form.appointment_date]);
 
   // One change handler for every field, using the input's name.
   const handleChange = (e) => {
@@ -58,7 +75,9 @@ const BookAppointment = () => {
       ...prev,
       [name]: type === "checkbox" ? checked : value,
       // Picking a new department clears the doctor choice.
-      ...(name === "department" ? { doctorId: "" } : {}),
+      ...(name === "department" ? { doctorId: "", appointment_time: "" } : {}),
+      // A new doctor or day means the old time may not exist any more.
+      ...(name === "doctorId" || name === "appointment_date" ? { appointment_time: "" } : {}),
     }));
   };
 
@@ -66,8 +85,8 @@ const BookAppointment = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data } = await axios.post(
-        "http://localhost:4000/api/v1/appointment/staff/post",
+      const { data } = await api.post(
+        "/appointment/staff/post",
         form,
         { withCredentials: true, headers: { "Content-Type": "application/json" } }
       );
@@ -75,6 +94,7 @@ const BookAppointment = () => {
       navigateTo("/");
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not book appointment");
+      if (error.response?.status === 409) loadSlots(); // slot just taken: refresh
     } finally {
       setLoading(false);
     }
@@ -156,6 +176,34 @@ const BookAppointment = () => {
           <div className="field">
             <label htmlFor="b-date">Date</label>
             <input id="b-date" name="appointment_date" type="date" min={today} value={form.appointment_date} onChange={handleChange} required />
+          </div>
+          <div className="field">
+            <label htmlFor="b-time">Time</label>
+            <select
+              id="b-time"
+              name="appointment_time"
+              value={form.appointment_time}
+              onChange={handleChange}
+              required
+              disabled={!form.doctorId || slots.loading || !slots.working}
+            >
+              <option value="">
+                {!form.doctorId
+                  ? "Choose a doctor first"
+                  : slots.loading
+                  ? "Loading times..."
+                  : !slots.working
+                  ? slots.reason
+                  : slots.list.some((s) => s.available)
+                  ? "Select time"
+                  : "Fully booked this day"}
+              </option>
+              {slots.list.map((s) => (
+                <option key={s.time} value={s.time} disabled={!s.available}>
+                  {formatTime(s.time)}{s.available ? "" : " (booked)"}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="field checkbox-field">
             <label className="checkbox">

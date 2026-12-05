@@ -1,34 +1,46 @@
 import React from "react";
+import { LuArrowRight } from "react-icons/lu";
+import { departments } from "../data/departments";
 
-const departmentsArray = [
-  { name: "Pediatrics", imageUrl: "/departments/pedia.jpg" },
-  { name: "Orthopedics", imageUrl: "/departments/ortho.jpg" },
-  { name: "Cardiology", imageUrl: "/departments/cardio.jpg" },
-  { name: "Neurology", imageUrl: "/departments/neuro.jpg" },
-  { name: "Oncology", imageUrl: "/departments/onco.jpg" },
-  { name: "Radiology", imageUrl: "/departments/radio.jpg" },
-  { name: "Physical Therapy", imageUrl: "/departments/therapy.jpg" },
-  { name: "Dermatology", imageUrl: "/departments/derma.jpg" },
-  { name: "ENT", imageUrl: "/departments/ent.jpg" },
-];
+// Department cards. Clicking one shows that department's doctors just below
+// (handled by Home), instead of sending the visitor away to a blank form.
+const Departments = ({ doctors, selected, onSelect }) => {
+  const countFor = (name) => doctors.filter((d) => d.doctorDepartment === name).length;
 
-// A responsive grid instead of the old carousel: every department is visible at once.
-const Departments = () => {
   return (
     <section className="section" id="departments">
       <div className="container">
         <div className="section-head">
           <span className="eyebrow">Departments</span>
           <h2>Specialist care under one roof</h2>
-          <p>From children's health to cancer care, our departments cover every stage of life.</p>
+          <p>Choose a department to see its doctors and book in a few clicks.</p>
         </div>
         <div className="departments-grid">
-          {departmentsArray.map((depart) => (
-            <div key={depart.name} className="department">
-              <img src={depart.imageUrl} alt={depart.name} loading="lazy" />
-              <span>{depart.name}</span>
-            </div>
-          ))}
+          {departments.map(({ name, icon: Icon, image, blurb }) => {
+            const count = countFor(name);
+            return (
+              <button
+                type="button"
+                key={name}
+                className={`department${selected === name ? " active" : ""}`}
+                onClick={() => onSelect(name)}
+                aria-pressed={selected === name}
+              >
+                <img src={image} alt="" loading="lazy" />
+                <span className="department-icon">
+                  <Icon />
+                </span>
+                <span className="department-body">
+                  <strong>{name}</strong>
+                  <small>{blurb}</small>
+                  <span className="department-meta">
+                    {count === 0 ? "Coming soon" : `${count} doctor${count > 1 ? "s" : ""}`}
+                    <LuArrowRight />
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

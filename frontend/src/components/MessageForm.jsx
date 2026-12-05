@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "../api";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { LuMail, LuMapPin, LuClock, LuSend } from "react-icons/lu";
@@ -15,9 +15,9 @@ const MessageForm = () => {
     e.preventDefault();
     setSending(true);
     try {
-      await axios
+      await api
         .post(
-          "http://localhost:4000/api/v1/message/send",
+          "/message/send",
           { firstName, lastName, email, phone, message },
           {
             withCredentials: true,

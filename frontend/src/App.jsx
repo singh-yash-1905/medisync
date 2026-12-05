@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "./Pages/Home";
@@ -9,33 +9,37 @@ import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import axios from "axios";
+import api from "./api";
 import { Context } from "./main";
 import Login from "./Pages/Login";
 import NotFound from "./Pages/NotFound";
+import MyAppointments from "./Pages/MyAppointments";
+import PrescriptionView from "./Pages/PrescriptionView";
 
 const App = () => {
   const { isAuthenticated, setIsAuthenticated, setUser } =
     useContext(Context);
+  // True until we know whether the visitor is logged in. Pages that need a login
+  // wait for this, so refreshing /my-appointments doesn't bounce to /login.
+  const [checkingLogin, setCheckingLogin] = useState(true);
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const response = await axios.get(
-          "http://localhost:4000/api/v1/user/patient/me",
-          {
-            withCredentials: true,
-          }
-        );
+        const response = await api.get("/user/patient/me");
         setIsAuthenticated(true);
         setUser(response.data.user);
       } catch (error) {
         setIsAuthenticated(false);
         setUser({});
+      } finally {
+        setCheckingLogin(false);
       }
     };
     fetchUser();
   }, [isAuthenticated]);
+
+  if (checkingLogin) return null;
 
   return (
     <>
@@ -47,10 +51,12 @@ const App = () => {
           <Route path="/about" element={<AboutUs />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/my-appointments" element={<MyAppointments />} />
+          <Route path="/prescription/:appointmentId" element={<PrescriptionView />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Footer />
-        <ToastContainer position="top-center" theme="colored" />
+        <ToastContainer position="top-center" theme="light" />
       </Router>
     </>
   );

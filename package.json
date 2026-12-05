@@ -1,27 +1,26 @@
 {
   "name": "hospital-management-system",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "MediSync: MERN hospital management system with a patient website, staff dashboard and REST API",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "install:all": "npm install && npm install --prefix Backend && npm install --prefix frontend && npm install --prefix dashboard",
     "start:frontend": "npm run dev --prefix frontend",
     "start:dashboard": "npm run dev --prefix dashboard",
     "start:backend": "npm run dev --prefix Backend",
     "seed": "npm run seed --prefix Backend",
-    "dev": "concurrently -n api,site,admin -c blue,green,magenta \"npm run start:backend\" \"npm run start:frontend\" \"npm run start:dashboard\""
+    "seed:demo": "npm run seed:demo --prefix Backend",
+    "seed:demo:reset": "npm run seed:demo:reset --prefix Backend",
+    "build": "npm run build --prefix frontend && npm run build --prefix dashboard",
+    "dev": "concurrently -n api,site,admin -c blue,green,magenta \"npm run start:backend\" \"npm run start:frontend\" \"npm run start:dashboard\"",
+    "render-build": "npm ci --prefix Backend && npm ci --include=dev --prefix frontend && npm ci --include=dev --prefix dashboard && npm run build",
+    "start": "node Backend/server.js"
   },
-  "author": "",
   "license": "ISC",
-  "dependencies": {
-    "cloudinary": "^2.5.1",
-    "cors": "^2.8.5",
-    "express": "^4.21.1",
-    "mongoose": "^8.8.2",
-    "multer": "^1.4.5-lts.1",
-    "xlsx": "^0.18.5"
-  },
   "devDependencies": {
     "concurrently": "^10.1.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

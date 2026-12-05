@@ -1,7 +1,7 @@
 import React, { useContext, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { LuMenu, LuX, LuLogOut } from "react-icons/lu";
-import axios from "axios";
+import api from "../api";
 import { toast } from "react-toastify";
 import { Context } from "../main";
 import Logo from "./Logo";
@@ -14,8 +14,8 @@ const Navbar = () => {
   const closeMenu = () => setShow(false);
 
   const handleLogout = async () => {
-    await axios
-      .get("http://localhost:4000/api/v1/user/patient/logout", {
+    await api
+      .get("/user/patient/logout", {
         withCredentials: true,
       })
       .then((res) => {
@@ -49,6 +49,11 @@ const Navbar = () => {
             <NavLink to="/about" onClick={closeMenu}>
               About Us
             </NavLink>
+            {isAuthenticated && (
+              <NavLink to="/my-appointments" onClick={closeMenu}>
+                My Appointments
+              </NavLink>
+            )}
           </div>
           <div className="nav-actions">
             {isAuthenticated ? (

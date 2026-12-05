@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "../api";
 import React, { useContext, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { Context } from "../main";
@@ -11,8 +11,8 @@ const Doctors = () => {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const { data } = await axios.get(
-          "http://localhost:4000/api/v1/user/staff/doctors",
+        const { data } = await api.get(
+          "/user/staff/doctors",
           { withCredentials: true }
         );
         setDoctors(data.doctors);

@@ -10,3 +10,6 @@ node_modules
 # Build output
 dist
 build
+
+# Old local duplicate of the backend (not part of the project)
+backend copy/

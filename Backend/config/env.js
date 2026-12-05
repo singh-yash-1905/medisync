@@ -8,6 +8,13 @@ import { fileURLToPath } from "url";
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 config({ path: path.join(backendDir, ".env") });
 
+// On Render, the website and dashboard are served by this same service, so their
+// address is the service's own public URL (Render sets RENDER_EXTERNAL_URL).
+if (process.env.RENDER_EXTERNAL_URL) {
+  process.env.FRONTEND_URL ||= process.env.RENDER_EXTERNAL_URL;
+  process.env.DASHBOARD_URL ||= process.env.RENDER_EXTERNAL_URL;
+}
+
 const required = [
   "PORT",
   "MONGO_URI",

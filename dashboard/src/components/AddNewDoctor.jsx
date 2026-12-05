@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuUserPlus, LuImagePlus } from "react-icons/lu";
 import { Context } from "../main";
-import axios from "axios";
+import api from "../api";
 
 const departmentsArray = [
   "Pediatrics",
@@ -29,6 +29,8 @@ const AddNewDoctor = () => {
   const [gender, setGender] = useState("");
   const [password, setPassword] = useState("");
   const [doctorDepartment, setDoctorDepartment] = useState("");
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [qualifications, setQualifications] = useState("");
   const [docAvatar, setDocAvatar] = useState("");
   const [docAvatarPreview, setDocAvatarPreview] = useState("");
   const [loading, setLoading] = useState(false);
@@ -60,10 +62,12 @@ const AddNewDoctor = () => {
       formData.append("dob", dob);
       formData.append("gender", gender);
       formData.append("doctorDepartment", doctorDepartment);
+      formData.append("registrationNumber", registrationNumber);
+      formData.append("qualifications", qualifications);
       // The photo is optional: only send it if one was chosen.
       if (docAvatar) formData.append("docAvatar", docAvatar);
-      await axios
-        .post("http://localhost:4000/api/v1/user/doctor/addnew", formData, {
+      await api
+        .post("/user/doctor/addnew", formData, {
           withCredentials: true,
           headers: { "Content-Type": "multipart/form-data" },
         })
@@ -156,6 +160,17 @@ const AddNewDoctor = () => {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="field">
+            <label htmlFor="d-reg">Medical registration no.</label>
+            <input id="d-reg" placeholder="e.g. MMC-2011-48213" value={registrationNumber}
+              onChange={(e) => setRegistrationNumber(e.target.value)} required />
+            <small>Printed on every prescription (NMC requirement).</small>
+          </div>
+          <div className="field">
+            <label htmlFor="d-qual">Qualifications</label>
+            <input id="d-qual" placeholder="e.g. MBBS, MD (Medicine)" value={qualifications}
+              onChange={(e) => setQualifications(e.target.value)} />
           </div>
           <div className="field full">
             <label htmlFor="d-password">Password</label>

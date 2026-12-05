@@ -1,3 +1,6 @@
+import { audit } from "../utils/audit.js";
+import mongoose from "mongoose";
+import { DEFAULT_SCHEDULE, scheduleOf, validateSchedule } from "../utils/schedule.js";
 import { catchAsyncErrors } from "../middlewares/catchAsyncErrors.js";
 import { User } from "../models/userSchema.js";
 import ErrorHandler from "../middlewares/error.js";
@@ -17,6 +20,10 @@ export const patientRegister = catchAsyncErrors(async (req, res, next) => {
   if (isMissingAccountField(req.body)) {
     return next(new ErrorHandler("Please Fill Full Form!", 400));
   }
+  // Health data needs the patient's explicit consent, recorded with a time.
+  if (req.body.privacyConsent !== true) {
+    return next(new ErrorHandler("Please accept the privacy notice to create an account", 400));
+  }
 
   const isRegistered = await User.findOne({ email: normalizeEmail(email) });
   if (isRegistered) {
@@ -33,6 +40,7 @@ export const patientRegister = catchAsyncErrors(async (req, res, next) => {
     gender,
     password,
     role: "Patient",
+    privacyConsentAt: new Date(),
   });
   generateToken(user, "User Registered!", 200, res);
 });
@@ -106,6 +114,7 @@ const addStaffMember = (role) =>
       password,
       role,
     });
+    audit(req, "staff.create", { resource: "User", resourceId: user._id, summary: `Added ${role} ${firstName} ${lastName}` });
     res.status(200).json({
       success: true,
       message: `New ${role} Registered`,
@@ -127,6 +136,8 @@ export const addNewDoctor = catchAsyncErrors(async (req, res, next) => {
     gender,
     password,
     doctorDepartment,
+    registrationNumber,
+    qualifications,
   } = req.body;
   if (isMissingAccountField(req.body) || !doctorDepartment) {
     return next(new ErrorHandler("Please Fill Full Form!", 400));
@@ -184,8 +195,11 @@ export const addNewDoctor = catchAsyncErrors(async (req, res, next) => {
     password,
     role: "Doctor",
     doctorDepartment,
+    registrationNumber,
+    qualifications,
     docAvatar: avatar,
   });
+  audit(req, "staff.create", { resource: "User", resourceId: doctor._id, summary: `Added Dr. ${firstName} ${lastName}` });
   res.status(200).json({
     success: true,
     message: "New Doctor Registered",
@@ -195,14 +209,65 @@ export const addNewDoctor = catchAsyncErrors(async (req, res, next) => {
 
 // Public list for the website: only what a visitor needs to pick a doctor.
 // (It used to include every doctor's email, phone, NIC and date of birth.)
+// Each doctor's working days and leave dates are included so the booking page
+// can grey out days the doctor isn't in.
 export const getAllDoctors = catchAsyncErrors(async (req, res, next) => {
-  const doctors = await User.find({ role: "Doctor" }).select(
-    "firstName lastName doctorDepartment docAvatar"
-  );
+  const doctors = await User.find({ role: "Doctor" })
+    .select("firstName lastName doctorDepartment docAvatar schedule")
+    .lean();
   res.status(200).json({
     success: true,
-    doctors,
+    doctors: doctors.map((d) => {
+      const { workingDays, unavailableDates, slotMinutes } = scheduleOf(d);
+      return { ...d, schedule: { workingDays, unavailableDates, slotMinutes } };
+    }),
   });
+});
+
+// A doctor's full weekly schedule. Doctors can read their own; Admins any doctor's.
+const findDoctorFor = async (req) => {
+  const id = String(req.params.id);
+  if (req.user.role === "Doctor" && !req.user._id.equals(id)) {
+    throw new ErrorHandler("You can only manage your own schedule", 403);
+  }
+  const doctor = mongoose.isValidObjectId(id) ? await User.findOne({ _id: id, role: "Doctor" }) : null;
+  if (!doctor) throw new ErrorHandler("Doctor not found", 404);
+  return doctor;
+};
+
+// Prescription letterhead details: registration number and qualifications.
+export const updateDoctorProfile = catchAsyncErrors(async (req, res, next) => {
+  const doctor = await findDoctorFor(req);
+  const text = (v, max) => String(v ?? "").trim().slice(0, max);
+  doctor.registrationNumber = text(req.body.registrationNumber, 40);
+  doctor.qualifications = text(req.body.qualifications, 120);
+  await doctor.save();
+  audit(req, "doctor.profile", { resource: "User", resourceId: doctor._id, summary: `Updated Dr. ${doctor.lastName}'s prescription details` });
+  res.status(200).json({
+    success: true,
+    message: "Profile saved",
+    profile: { registrationNumber: doctor.registrationNumber, qualifications: doctor.qualifications },
+  });
+});
+
+export const getDoctorSchedule = catchAsyncErrors(async (req, res, next) => {
+  const doctor = await findDoctorFor(req);
+  res.status(200).json({
+    success: true,
+    schedule: scheduleOf(doctor),
+    defaults: DEFAULT_SCHEDULE,
+    profile: { registrationNumber: doctor.registrationNumber || "", qualifications: doctor.qualifications || "" },
+  });
+});
+
+// Update working days, hours, break, slot length and leave dates. Existing bookings
+// are kept even if they now fall outside the hours; staff can reschedule them.
+export const updateDoctorSchedule = catchAsyncErrors(async (req, res, next) => {
+  const doctor = await findDoctorFor(req);
+  doctor.schedule = validateSchedule(req.body);
+  await doctor.save();
+  audit(req, "doctor.schedule", { resource: "User", resourceId: doctor._id, summary: `Changed Dr. ${doctor.lastName}'s schedule` });
+  res.status(200).json({ success: true, message: "Schedule saved", schedule: scheduleOf(doctor) });
 });
 
 // Full doctor details, for Admin and Receptionist on the dashboard.

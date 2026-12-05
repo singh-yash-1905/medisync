@@ -1,8 +1,8 @@
-import axios from "axios";
+import api from "../api";
 import React, { useContext, useState } from "react";
 import { toast } from "react-toastify";
 import { Context } from "../main";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { LuUserPlus } from "react-icons/lu";
 
 const Register = () => {
@@ -16,18 +16,23 @@ const Register = () => {
   const [dob, setDob] = useState("");
   const [gender, setGender] = useState("");
   const [password, setPassword] = useState("");
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const navigateTo = useNavigate();
+  // Same safe "go back where you came from" as the login page.
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get("redirect") || "/";
+  const redirectTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
 
   const handleRegistration = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await axios
+      await api
         .post(
-          "http://localhost:4000/api/v1/user/patient/register",
-          { firstName, lastName, email, phone, nic, dob, gender, password },
+          "/user/patient/register",
+          { firstName, lastName, email, phone, nic, dob, gender, password, privacyConsent },
           {
             withCredentials: true,
             headers: { "Content-Type": "application/json" },
@@ -36,7 +41,7 @@ const Register = () => {
         .then((res) => {
           toast.success(res.data.message);
           setIsAuthenticated(true);
-          navigateTo("/");
+          navigateTo(redirectTo);
           setFirstName("");
           setLastName("");
           setEmail("");
@@ -54,7 +59,7 @@ const Register = () => {
   };
 
   if (isAuthenticated) {
-    return <Navigate to={"/"} />;
+    return <Navigate to={redirectTo} />;
   }
 
   return (
@@ -110,8 +115,16 @@ const Register = () => {
               <input id="reg-password" type="password" autoComplete="new-password" minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} required />
               <small>At least 10 characters</small>
             </div>
+            {/* Consent must be a clear, separate choice: never pre-ticked (DPDP Act). */}
+            <label className="checkbox full consent">
+              <input type="checkbox" checked={privacyConsent} onChange={(e) => setPrivacyConsent(e.target.checked)} required />
+              <span>
+                I agree that MediSync stores my details and medical records to provide my care. Only my doctors
+                and clinic admins can see my medical records, and I can ask for a copy or deletion at any time.
+              </span>
+            </label>
             <div className="full">
-              <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+              <button type="submit" className="btn btn-primary btn-block" disabled={loading || !privacyConsent}>
                 <LuUserPlus /> {loading ? "Creating account..." : "Create account"}
               </button>
             </div>

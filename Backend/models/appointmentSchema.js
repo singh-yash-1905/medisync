@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { Mongoose } from "mongoose";
 import validator from "validator";
 
 const appointmentSchema = new mongoose.Schema({
@@ -16,6 +15,8 @@ const appointmentSchema = new mongoose.Schema({
   email: {
     type: String,
     required: [true, "Email Is Required!"],
+    lowercase: true,
+    trim: true,
     validate: [validator.isEmail, "Provide A Valid Email!"],
   },
   phone: {
@@ -42,6 +43,12 @@ const appointmentSchema = new mongoose.Schema({
   appointment_date: {
     type: String,
     required: [true, "Appointment Date Is Required!"],
+  },
+  // Start time of the visit, "HH:MM" in 24-hour clock. Older appointments made
+  // before time slots existed don't have one.
+  appointment_time: {
+    type: String,
+    match: [/^([01]\d|2[0-3]):[0-5]\d$/, "Time must look like 09:30"],
   },
   department: {
     type: String,
@@ -83,9 +90,39 @@ const appointmentSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["Pending", "Accepted", "Rejected"],
+    // Completed = the doctor saw the patient and wrote a prescription.
+    // No-show = accepted but the patient never came (tracked for analytics).
+    enum: ["Pending", "Accepted", "Rejected", "Cancelled", "Completed", "No-show"],
     default: "Pending",
   },
-});
+},
+// timestamps: Mongoose adds createdAt / updatedAt automatically.
+{ timestamps: true });
+
+// Indexes: like the index at the back of a book. Without one, MongoDB reads every
+// appointment to find matches (a "collection scan"); with one it jumps straight
+// to them. Each index matches a query the app actually runs.
+appointmentSchema.index({ doctorId: 1, appointment_date: 1 }); // a doctor's schedule
+appointmentSchema.index({ patientId: 1, appointment_date: -1 }); // "My appointments"
+appointmentSchema.index({ status: 1, _id: -1 }); // dashboard status tabs, newest first
+appointmentSchema.index({ appointment_date: 1 }); // "today" counts
+
+// One booking per doctor per time slot, enforced by MongoDB itself. Checking in
+// code first isn't enough: two patients clicking "Book" in the same millisecond
+// could both pass the check (a race condition). A unique index can't be raced:
+// the second insert fails with error code 11000.
+// "Partial": only appointments that still hold the slot count, so a cancelled or
+// rejected 10:30 can be booked again, and old appointments without a time are ignored.
+appointmentSchema.index(
+  { doctorId: 1, appointment_date: 1, appointment_time: 1 },
+  {
+    unique: true,
+    name: "one_booking_per_slot",
+    partialFilterExpression: {
+      appointment_time: { $exists: true },
+      status: { $in: ["Pending", "Accepted", "Completed"] },
+    },
+  }
+);
 
 export const Appointment = mongoose.model("Appointment", appointmentSchema);
