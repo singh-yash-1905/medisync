@@ -3,6 +3,7 @@ import React, { useContext, useState } from "react";
 import { toast } from "react-toastify";
 import { Context } from "../main";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { LuUserPlus } from "react-icons/lu";
 
 const Register = () => {
   const { isAuthenticated, setIsAuthenticated } = useContext(Context);
@@ -15,11 +16,13 @@ const Register = () => {
   const [dob, setDob] = useState("");
   const [gender, setGender] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const navigateTo = useNavigate();
 
   const handleRegistration = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
       await axios
         .post(
@@ -44,7 +47,9 @@ const Register = () => {
           setPassword("");
         });
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Registration failed");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -53,91 +58,70 @@ const Register = () => {
   }
 
   return (
-    <>
-      <div className="container form-component register-form">
-        <h2>Sign Up</h2>
-        <p>Please Sign Up To Continue</p>
-        <p>
-          Lorem ipsum dolor sit amet consectetur adipisicing elit. Placeat culpa
-          voluptas expedita itaque ex, totam ad quod error?
-        </p>
-        <form onSubmit={handleRegistration}>
+    <div className="container">
+      <div className="card auth">
+        <div className="auth-side">
           <div>
-            <input
-              type="text"
-              placeholder="First Name"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-            />
-            <input
-              type="text"
-              placeholder="Last Name"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
+            <h2>Your health, one account</h2>
+            <p>Create a free account to book appointments with our specialists in under a minute.</p>
           </div>
-          <div>
-            <input
-              type="text"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <input
-              type="number"
-              placeholder="Mobile Number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </div>
-          <div>
-            <input
-              type="number"
-              placeholder="NIC"
-              value={nic}
-              onChange={(e) => setNic(e.target.value)}
-            />
-            <input
-              type={"date"}
-              placeholder="Date of Birth"
-              value={dob}
-              onChange={(e) => setDob(e.target.value)}
-            />
-          </div>
-          <div>
-            <select value={gender} onChange={(e) => setGender(e.target.value)}>
-              <option value="">Select Gender</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-            </select>
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <div
-            style={{
-              gap: "10px",
-              justifyContent: "flex-end",
-              flexDirection: "row",
-            }}
-          >
-            <p style={{ marginBottom: 0 }}>Already Registered?</p>
-            <Link
-              to={"/signin"}
-              style={{ textDecoration: "none", color: "#271776ca" }}
-            >
-              Login Now
-            </Link>
-          </div>
-          <div style={{ justifyContent: "center", alignItems: "center" }}>
-            <button type="submit">Register</button>
-          </div>
-        </form>
+          <img src="/signupheader.png" alt="" />
+        </div>
+        <div className="auth-form">
+          <h1>Create account</h1>
+          <p className="muted">All fields are required.</p>
+          <form onSubmit={handleRegistration} className="form-grid">
+            <div className="field">
+              <label htmlFor="reg-first">First name</label>
+              <input id="reg-first" type="text" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="reg-last">Last name</label>
+              <input id="reg-last" type="text" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+            </div>
+            <div className="field full">
+              <label htmlFor="reg-email">Email</label>
+              <input id="reg-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="reg-phone">Mobile number</label>
+              <input id="reg-phone" type="tel" inputMode="numeric" maxLength={10} autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+              <small>10 digits</small>
+            </div>
+            <div className="field">
+              <label htmlFor="reg-nic">NIC / Aadhaar</label>
+              <input id="reg-nic" type="text" inputMode="numeric" maxLength={12} value={nic} onChange={(e) => setNic(e.target.value)} required />
+              <small>12 digits</small>
+            </div>
+            <div className="field">
+              <label htmlFor="reg-dob">Date of birth</label>
+              <input id="reg-dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="reg-gender">Gender</label>
+              <select id="reg-gender" value={gender} onChange={(e) => setGender(e.target.value)} required>
+                <option value="">Select</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div className="field full">
+              <label htmlFor="reg-password">Password</label>
+              <input id="reg-password" type="password" autoComplete="new-password" minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <small>At least 10 characters</small>
+            </div>
+            <div className="full">
+              <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+                <LuUserPlus /> {loading ? "Creating account..." : "Create account"}
+              </button>
+            </div>
+            <p className="muted full">
+              Already registered? <Link to="/login" className="link">Log in</Link>
+            </p>
+          </form>
+        </div>
       </div>
-    </>
+    </div>
   );
 };
 

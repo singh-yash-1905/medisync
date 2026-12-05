@@ -4,4 +4,6 @@ import react from '@vitejs/plugin-react'
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Admin dashboard. Fixed port so it matches DASHBOARD_URL in Backend/.env (CORS).
+  server: { port: 5174, strictPort: true },
 })

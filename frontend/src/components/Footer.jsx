@@ -1,87 +1,60 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { FaLocationArrow, FaPhone } from "react-icons/fa6";
-import { MdEmail } from "react-icons/md";
+import { LuMail, LuMapPin } from "react-icons/lu";
+import Logo from "./Logo";
+
+const hours = [
+  { day: "Monday - Friday", time: "9:00 AM - 9:00 PM" },
+  { day: "Saturday", time: "9:00 AM - 3:00 PM" },
+  { day: "Sunday", time: "Emergency only" },
+];
 
 const Footer = () => {
-  const hours = [
-    {
-      id: 1,
-      day: "Monday",
-      time: "9:00 AM - 11:00 PM",
-    },
-    {
-      id: 2,
-      day: "Tuesday",
-      time: "12:00 PM - 12:00 AM",
-    },
-    {
-      id: 3,
-      day: "Wednesday",
-      time: "10:00 AM - 10:00 PM",
-    },
-    {
-      id: 4,
-      day: "Thursday",
-      time: "9:00 AM - 9:00 PM",
-    },
-    {
-      id: 5,
-      day: "Monday",
-      time: "3:00 PM - 9:00 PM",
-    },
-    {
-      id: 6,
-      day: "Saturday",
-      time: "9:00 AM - 3:00 PM",
-    },
-  ];
-
   return (
-    <>
-      <footer className={"container"}>
-        <hr />
-        <div className="content">
-          <div>
-            <img src="/logo.png" alt="logo" className="logo-img"/>
-          </div>
-          <div>
-            <h4>Quick Links</h4>
-            <ul>
-              <Link to={"/"}>Home</Link>
-              <Link to={"/appointment"}>Appointment</Link>
-              <Link to={"/about"}>About</Link>
-            </ul>
-          </div>
-          <div>
-            <h4>Hours</h4>
-            <ul>
-              {hours.map((element) => (
-                <li key={element.id}>
-                  <span>{element.day}</span>
-                  <span>{element.time}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h4>Contact</h4>
-            <div>
-              <FaPhone />
-              <span>7091710349</span>
-            </div>
-            <div>
-              <MdEmail />
-              <span>heysinghyash.1905@gmail.com</span>
-            </div>
-            <div>
-              <FaLocationArrow />
-              <span>Chandigarh, India</span>
-            </div>
-          </div>
+    <footer className="footer">
+      <div className="container footer-grid">
+        <div>
+          <Logo light />
+          <p>Specialist healthcare, easy online booking, and a team that puts patients first.</p>
         </div>
-      </footer>
-    </>
+        <div>
+          <h4>Quick links</h4>
+          <ul>
+            <li><Link to="/">Home</Link></li>
+            <li><Link to="/appointment">Book appointment</Link></li>
+            <li><Link to="/about">About us</Link></li>
+            <li><Link to="/register">Create account</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Opening hours</h4>
+          <ul className="hours">
+            {hours.map((element) => (
+              <li key={element.day}>
+                <span>{element.day}</span>
+                <span>{element.time}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul className="footer-contact">
+            <li>
+              <LuMail />
+              <a href="mailto:heysinghyash.1905@gmail.com">heysinghyash.1905@gmail.com</a>
+            </li>
+            <li>
+              <LuMapPin />
+              <span>Chandigarh, India</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div className="container footer-bottom">
+        © {new Date().getFullYear()} MediSync Medical Institute. All rights reserved.
+      </div>
+    </footer>
   );
 };
 

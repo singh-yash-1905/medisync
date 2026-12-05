@@ -1,13 +1,17 @@
 import React, { useContext, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { GiHamburgerMenu } from "react-icons/gi";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { LuMenu, LuX, LuLogOut } from "react-icons/lu";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { Context } from "../main";
+import Logo from "./Logo";
 
 const Navbar = () => {
   const [show, setShow] = useState(false);
-  const { isAuthenticated, setIsAuthenticated } = useContext(Context);
+  const { isAuthenticated, setIsAuthenticated, user } = useContext(Context);
+  const navigateTo = useNavigate();
+
+  const closeMenu = () => setShow(false);
 
   const handleLogout = async () => {
     await axios
@@ -17,51 +21,69 @@ const Navbar = () => {
       .then((res) => {
         toast.success(res.data.message);
         setIsAuthenticated(false);
+        closeMenu();
+        navigateTo("/");
       })
       .catch((err) => {
-        toast.error(err.response.data.message);
+        toast.error(err.response?.data?.message || "Logout failed");
       });
   };
 
-  const navigateTo = useNavigate();
-
-  const goToLogin = () => {
-    navigateTo("/login");
-  };
+  const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
 
   return (
-    <>
-      <nav className={"container"}>
-        <div className="logo">
-          <img src="/logo.png" alt="logo" className="logo-img" />
-        </div>
-        <div className={show ? "navLinks showmenu" : "navLinks"}>
-          <div className="links">
-            <Link to={"/"} onClick={() => setShow(!show)}>
+    <header className="navbar">
+      <div className="container">
+        <Link to="/" onClick={closeMenu} aria-label="MediSync home">
+          <Logo />
+        </Link>
+
+        <nav className={show ? "nav-menu open" : "nav-menu"}>
+          <div className="nav-links">
+            <NavLink to="/" end onClick={closeMenu}>
               Home
-            </Link>
-            <Link to={"/appointment"} onClick={() => setShow(!show)}>
+            </NavLink>
+            <NavLink to="/appointment" onClick={closeMenu}>
               Appointment
-            </Link>
-            <Link to={"/about"} onClick={() => setShow(!show)}>
+            </NavLink>
+            <NavLink to="/about" onClick={closeMenu}>
               About Us
-            </Link>
+            </NavLink>
           </div>
-          {isAuthenticated ? (
-            <button className="logoutBtn btn" onClick={handleLogout}>
-              LOGOUT
-            </button>
-          ) : (
-            <button className="loginBtn btn" onClick={goToLogin}>
-              LOGIN
-            </button>
-          )}
-        </div>
-        <div className="hamburger" onClick={() => setShow(!show)}>
-          <GiHamburgerMenu />
-        </div>
-      </nav>
-    </>
+          <div className="nav-actions">
+            {isAuthenticated ? (
+              <>
+                <span className="nav-user">
+                  <span className="avatar">{initials}</span>
+                  {user?.firstName}
+                </span>
+                <button className="btn btn-ghost" onClick={handleLogout}>
+                  <LuLogOut /> Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-ghost" onClick={closeMenu}>
+                  Log in
+                </Link>
+                <Link to="/register" className="btn btn-primary" onClick={closeMenu}>
+                  Sign up
+                </Link>
+              </>
+            )}
+          </div>
+        </nav>
+
+        <button
+          className="nav-toggle"
+          onClick={() => setShow(!show)}
+          aria-label={show ? "Close menu" : "Open menu"}
+          aria-expanded={show}
+        >
+          {show ? <LuX /> : <LuMenu />}
+        </button>
+      </div>
+    </header>
   );
 };
 

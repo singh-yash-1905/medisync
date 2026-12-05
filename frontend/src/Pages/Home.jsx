@@ -1,20 +1,19 @@
-import React, { useContext } from "react";
+import React from "react";
 import Hero from "../components/Hero";
+import Features from "../components/Features";
+import Departments from "../components/Departments";
+import DoctorsSection from "../components/DoctorsSection";
 import Biography from "../components/Biography";
 import MessageForm from "../components/MessageForm";
-import Departments from "../components/Departments";
 
 const Home = () => {
   return (
     <>
-      <Hero
-        title={
-          "Welcome to MediSync Medical Institute | Your Trusted Healthcare Provider"
-        }
-        imageUrl={"/hero.png"}
-      />
-      <Biography imageUrl={"/about.png"} />
+      <Hero imageUrl={"/hero.png"} />
+      <Features />
       <Departments />
+      <DoctorsSection />
+      <Biography imageUrl={"/about.png"} />
       <MessageForm />
     </>
   );

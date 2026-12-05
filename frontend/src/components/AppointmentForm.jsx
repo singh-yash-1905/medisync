@@ -1,9 +1,28 @@
 import axios from "axios";
-import React, { useEffect } from "react";
-import { useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
+import { LuUser, LuStethoscope, LuCalendarCheck, LuInfo } from "react-icons/lu";
+import { Context } from "../main";
+
+const departmentsArray = [
+  "Pediatrics",
+  "Orthopedics",
+  "Cardiology",
+  "Neurology",
+  "Oncology",
+  "Radiology",
+  "Physical Therapy",
+  "Dermatology",
+  "ENT",
+];
+
+// Today's date as YYYY-MM-DD, so the date picker can't choose a past day.
+const today = new Date().toISOString().split("T")[0];
 
 const AppointmentForm = () => {
+  const { isAuthenticated, user } = useContext(Context);
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -13,24 +32,12 @@ const AppointmentForm = () => {
   const [gender, setGender] = useState("");
   const [appointmentDate, setAppointmentDate] = useState("");
   const [department, setDepartment] = useState("Pediatrics");
-  const [doctorFirstName, setDoctorFirstName] = useState("");
-  const [doctorLastName, setDoctorLastName] = useState("");
+  const [doctorId, setDoctorId] = useState("");
   const [address, setAddress] = useState("");
   const [hasVisited, setHasVisited] = useState(false);
-
-  const departmentsArray = [
-    "Pediatrics",
-    "Orthopedics",
-    "Cardiology",
-    "Neurology",
-    "Oncology",
-    "Radiology",
-    "Physical Therapy",
-    "Dermatology",
-    "ENT",
-  ];
-
   const [doctors, setDoctors] = useState([]);
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
     const fetchDoctors = async () => {
       const { data } = await axios.get(
@@ -38,14 +45,34 @@ const AppointmentForm = () => {
         { withCredentials: true }
       );
       setDoctors(data.doctors);
-      console.log(data.doctors);
     };
     fetchDoctors();
   }, []);
+
+  // Fill in the patient's details from their account so they don't retype them.
+  useEffect(() => {
+    if (!user?._id) return;
+    setFirstName(user.firstName ?? "");
+    setLastName(user.lastName ?? "");
+    setEmail(user.email ?? "");
+    setPhone(user.phone ?? "");
+    setNic(user.nic ?? "");
+    setDob(user.dob ? user.dob.substring(0, 10) : "");
+    setGender(user.gender ?? "");
+  }, [user]);
+
+  const departmentDoctors = doctors.filter(
+    (doctor) => doctor.doctorDepartment === department
+  );
+
   const handleAppointment = async (e) => {
     e.preventDefault();
+    if (!doctorId) {
+      toast.error("Please choose a doctor");
+      return;
+    }
+    setLoading(true);
     try {
-      const hasVisitedBool = Boolean(hasVisited);
       const { data } = await axios.post(
         "http://localhost:4000/api/v1/appointment/post",
         {
@@ -58,9 +85,8 @@ const AppointmentForm = () => {
           gender,
           appointment_date: appointmentDate,
           department,
-          doctor_firstName: doctorFirstName,
-          doctor_lastName: doctorLastName,
-          hasVisited: hasVisitedBool,
+          doctorId,
+          hasVisited: Boolean(hasVisited),
           address,
         },
         {
@@ -69,148 +95,149 @@ const AppointmentForm = () => {
         }
       );
       toast.success(data.message);
-      setFirstName(""),
-        setLastName(""),
-        setEmail(""),
-        setPhone(""),
-        setNic(""),
-        setDob(""),
-        setGender(""),
-        setAppointmentDate(""),
-        setDepartment(""),
-        setDoctorFirstName(""),
-        setDoctorLastName(""),
-        setHasVisited(""),
-        setAddress("");
+      setAppointmentDate("");
+      setDoctorId("");
+      setHasVisited(false);
+      setAddress("");
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Could not book appointment");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <>
-      <div className="container form-component appointment-form">
-        <h2>Appointment</h2>
-        <form onSubmit={handleAppointment}>
-          <div>
-            <input
-              type="text"
-              placeholder="First Name"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-            />
-            <input
-              type="text"
-              placeholder="Last Name"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
+    <div className="container appointment-layout">
+      <div className="card">
+        {!isAuthenticated && (
+          <div className="notice">
+            <LuInfo />
+            <span>
+              Please <Link to="/login" className="link">log in</Link> or{" "}
+              <Link to="/register" className="link">create an account</Link> to book.
+            </span>
           </div>
-          <div>
-            <input
-              type="text"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <input
-              type="number"
-              placeholder="Mobile Number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
+        )}
+        <form onSubmit={handleAppointment} className="form-grid">
+          <h3 className="form-section-title">
+            <LuUser /> Patient details
+          </h3>
+          <div className="field">
+            <label htmlFor="ap-first">First name</label>
+            <input id="ap-first" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
           </div>
-          <div>
-            <input
-              type="number"
-              placeholder="NIC"
-              value={nic}
-              onChange={(e) => setNic(e.target.value)}
-            />
-            <input
-              type="date"
-              placeholder="Date of Birth"
-              value={dob}
-              onChange={(e) => setDob(e.target.value)}
-            />
+          <div className="field">
+            <label htmlFor="ap-last">Last name</label>
+            <input id="ap-last" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
           </div>
-          <div>
-            <select value={gender} onChange={(e) => setGender(e.target.value)}>
-              <option value="">Select Gender</option>
+          <div className="field">
+            <label htmlFor="ap-email">Email</label>
+            <input id="ap-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="ap-phone">Mobile number</label>
+            <input id="ap-phone" type="tel" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="ap-nic">NIC / Aadhaar</label>
+            <input id="ap-nic" type="text" inputMode="numeric" maxLength={12} value={nic} onChange={(e) => setNic(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="ap-dob">Date of birth</label>
+            <input id="ap-dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="ap-gender">Gender</label>
+            <select id="ap-gender" value={gender} onChange={(e) => setGender(e.target.value)} required>
+              <option value="">Select</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
             </select>
-            <input
-              type="date"
-              placeholder="Appointment Date"
-              value={appointmentDate}
-              onChange={(e) => setAppointmentDate(e.target.value)}
-            />
           </div>
-          <div>
+          <div className="field full">
+            <label htmlFor="ap-address">Address</label>
+            <textarea id="ap-address" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} required />
+          </div>
+
+          <h3 className="form-section-title">
+            <LuStethoscope /> Visit details
+          </h3>
+          <div className="field">
+            <label htmlFor="ap-dept">Department</label>
             <select
+              id="ap-dept"
               value={department}
               onChange={(e) => {
                 setDepartment(e.target.value);
-                setDoctorFirstName("");
-                setDoctorLastName("");
+                setDoctorId("");
               }}
             >
-              {departmentsArray.map((depart, index) => {
-                return (
-                  <option value={depart} key={index}>
-                    {depart}
-                  </option>
-                );
-              })}
-            </select>
-            <select
-              value={`${doctorFirstName} ${doctorLastName}`}
-              onChange={(e) => {
-                const [firstName, lastName] = e.target.value.split(" ");
-                setDoctorFirstName(firstName);
-                setDoctorLastName(lastName);
-              }}
-              disabled={!department}
-            >
-              <option value="">Select Doctor</option>
-              {doctors
-                .filter((doctor) => doctor.doctorDepartment === department)
-                .map((doctor, index) => (
-                  <option
-                    value={`${doctor.firstName} ${doctor.lastName}`}
-                    key={index}
-                  >
-                    {doctor.firstName} {doctor.lastName}
-                  </option>
-                ))}
+              {departmentsArray.map((depart) => (
+                <option value={depart} key={depart}>
+                  {depart}
+                </option>
+              ))}
             </select>
           </div>
-          <textarea
-            rows="10"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="Address"
-          />
-          <div
-            style={{
-              gap: "10px",
-              justifyContent: "flex-end",
-              flexDirection: "row",
-            }}
-          >
-            <p style={{ marginBottom: 0 }}>Have you visited before?</p>
-            <input
-              type="checkbox"
-              checked={hasVisited}
-              onChange={(e) => setHasVisited(e.target.checked)}
-              style={{ flex: "none", width: "25px" }}
-            />
+          <div className="field">
+            <label htmlFor="ap-doctor">Doctor</label>
+            <select id="ap-doctor" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} required>
+              <option value="">
+                {departmentDoctors.length ? "Select doctor" : "No doctors in this department yet"}
+              </option>
+              {departmentDoctors.map((doctor) => (
+                <option value={doctor._id} key={doctor._id}>
+                  Dr. {doctor.firstName} {doctor.lastName}
+                </option>
+              ))}
+            </select>
           </div>
-          <button style={{ margin: "0 auto" }}>GET APPOINTMENT</button>
+          <div className="field">
+            <label htmlFor="ap-date">Appointment date</label>
+            <input id="ap-date" type="date" min={today} value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} required />
+          </div>
+          <div className="field" style={{ justifyContent: "flex-end" }}>
+            <label className="checkbox">
+              <input type="checkbox" checked={hasVisited} onChange={(e) => setHasVisited(e.target.checked)} />
+              I have visited MediSync before
+            </label>
+          </div>
+
+          <div className="full form-footer">
+            <button type="submit" className="btn btn-primary" disabled={loading || !isAuthenticated}>
+              <LuCalendarCheck /> {loading ? "Booking..." : "Book appointment"}
+            </button>
+          </div>
         </form>
       </div>
-    </>
+
+      <aside className="card aside-card">
+        <h3>How it works</h3>
+        <ol className="steps">
+          <li>
+            <b>1</b>
+            <div>
+              <strong>Choose a doctor</strong>
+              <p>Pick a department, then a specialist.</p>
+            </div>
+          </li>
+          <li>
+            <b>2</b>
+            <div>
+              <strong>Pick a date</strong>
+              <p>Any day from today onwards.</p>
+            </div>
+          </li>
+          <li>
+            <b>3</b>
+            <div>
+              <strong>Get confirmed</strong>
+              <p>Our team reviews and accepts your request.</p>
+            </div>
+          </li>
+        </ol>
+      </aside>
+    </div>
   );
 };
 

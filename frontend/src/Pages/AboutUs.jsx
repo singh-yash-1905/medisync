@@ -1,14 +1,20 @@
 import React from "react";
-import Hero from "../components/Hero";
+import PageHeader from "../components/PageHeader";
+import Features from "../components/Features";
 import Biography from "../components/Biography";
+import DoctorsSection from "../components/DoctorsSection";
+
 const AboutUs = () => {
   return (
     <>
-      <Hero
-        title={"Learn More About Us | MediSync Medical Institute"}
-        imageUrl={"/about.png"}
+      <PageHeader
+        eyebrow="About MediSync"
+        title="Care built on trust and expertise"
+        text="Learn who we are, how we work, and the specialists behind your care."
       />
+      <Features />
       <Biography imageUrl={"/whoweare.png"} />
+      <DoctorsSection />
     </>
   );
 };

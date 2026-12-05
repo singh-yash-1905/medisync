@@ -1,8 +1,8 @@
 import axios from "axios";
 import React, { useContext, useEffect, useState } from "react";
-import { toast } from "react-toastify";
 import { Context } from "../main";
 import { Navigate } from "react-router-dom";
+import { LuMail, LuPhone, LuReply, LuInbox } from "react-icons/lu";
 
 const Messages = () => {
   const [messages, setMessages] = useState([]);
@@ -16,7 +16,7 @@ const Messages = () => {
         );
         setMessages(data.messages);
       } catch (error) {
-        console.log(error.response.data.message);
+        console.log(error.response?.data?.message);
       }
     };
     fetchMessages();
@@ -27,38 +27,50 @@ const Messages = () => {
   }
 
   return (
-    <section className="page messages">
-      <h1>MESSAGE</h1>
-      <div className="banner">
-        {messages && messages.length > 0 ? (
-          messages.map((element) => {
-            return (
-              <div className="card" key={element._id}>
-                <div className="details">
-                  <p>
-                    First Name: <span>{element.firstName}</span>
-                  </p>
-                  <p>
-                    Last Name: <span>{element.lastName}</span>
-                  </p>
-                  <p>
-                    Email: <span>{element.email}</span>
-                  </p>
-                  <p>
-                    Phone: <span>{element.phone}</span>
-                  </p>
-                  <p>
-                    Message: <span>{element.message}</span>
-                  </p>
+    <main className="main">
+      <div className="page-title">
+        <div>
+          <h1>Messages</h1>
+          <p>{messages.length} message(s) from the contact form</p>
+        </div>
+      </div>
+
+      {messages.length > 0 ? (
+        <div className="grid">
+          {messages.map((element) => (
+            <div className="card message" key={element._id}>
+              <div className="person">
+                <span className="avatar">
+                  {element.firstName[0]}
+                  {element.lastName[0]}
+                </span>
+                <div>
+                  <strong>{element.firstName} {element.lastName}</strong>
+                  <small>{element.email}</small>
                 </div>
               </div>
-            );
-          })
-        ) : (
-          <h1>No Messages!</h1>
-        )}
-      </div>
-    </section>
+              <blockquote>{element.message}</blockquote>
+              <div className="details">
+                <div><LuPhone /><span>{element.phone}</span></div>
+              </div>
+              <div className="actions">
+                <a className="btn btn-ghost" href={`mailto:${element.email}`}>
+                  <LuReply /> Reply
+                </a>
+                <a className="btn btn-ghost" href={`tel:${element.phone}`}>
+                  <LuPhone /> Call
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="card empty">
+          <LuInbox />
+          <p>No messages yet.</p>
+        </div>
+      )}
+    </main>
   );
 };
 

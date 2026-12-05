@@ -1,94 +1,37 @@
 import React from "react";
-import Carousel from "react-multi-carousel";
-import "react-multi-carousel/lib/styles.css";
 
+const departmentsArray = [
+  { name: "Pediatrics", imageUrl: "/departments/pedia.jpg" },
+  { name: "Orthopedics", imageUrl: "/departments/ortho.jpg" },
+  { name: "Cardiology", imageUrl: "/departments/cardio.jpg" },
+  { name: "Neurology", imageUrl: "/departments/neuro.jpg" },
+  { name: "Oncology", imageUrl: "/departments/onco.jpg" },
+  { name: "Radiology", imageUrl: "/departments/radio.jpg" },
+  { name: "Physical Therapy", imageUrl: "/departments/therapy.jpg" },
+  { name: "Dermatology", imageUrl: "/departments/derma.jpg" },
+  { name: "ENT", imageUrl: "/departments/ent.jpg" },
+];
+
+// A responsive grid instead of the old carousel: every department is visible at once.
 const Departments = () => {
-  const departmentsArray = [
-    {
-      name: "Pediatrics",
-      imageUrl: "/departments/pedia.jpg",
-    },
-    {
-      name: "Orthopedics",
-      imageUrl: "/departments/ortho.jpg",
-    },
-    {
-      name: "Cardiology",
-      imageUrl: "/departments/cardio.jpg",
-    },
-    {
-      name: "Neurology",
-      imageUrl: "/departments/neuro.jpg",
-    },
-    {
-      name: "Oncology",
-      imageUrl: "/departments/onco.jpg",
-    },
-    {
-      name: "Radiology",
-      imageUrl: "/departments/radio.jpg",
-    },
-    {
-      name: "Physical Therapy",
-      imageUrl: "/departments/therapy.jpg",
-    },
-    {
-      name: "Dermatology",
-      imageUrl: "/departments/derma.jpg",
-    },
-    {
-      name: "ENT",
-      imageUrl: "/departments/ent.jpg",
-    },
-  ];
-
-  const responsive = {
-    extraLarge: {
-      breakpoint: { max: 3000, min: 1324 },
-      items: 4,
-      slidesToSlide: 1, // optional, default to 1.
-    },
-    large: {
-      breakpoint: { max: 1324, min: 1005 },
-      items: 3,
-      slidesToSlide: 1, // optional, default to 1.
-    },
-    medium: {
-      breakpoint: { max: 1005, min: 700 },
-      items: 2,
-      slidesToSlide: 1, // optional, default to 1.
-    },
-    small: {
-      breakpoint: { max: 700, min: 0 },
-      items: 1,
-      slidesToSlide: 1, // optional, default to 1.
-    },
-  };
-
   return (
-    <>
-      <div className="container departments">
-        <h2>Departments</h2>
-        <Carousel
-          responsive={responsive}
-          removeArrowOnDeviceType={[
-            // "superLargeDesktop",
-            // "desktop",
-            "tablet",
-            "mobile",
-          ]}
-        >
-          {departmentsArray.map((depart, index) => {
-            return (
-              <div key={index} className="card">
-                <div className="depart-name">{depart.name}</div>
-                <img src={depart.imageUrl} alt="Department" />
-              </div>
-            );
-          })}
-        </Carousel>
+    <section className="section" id="departments">
+      <div className="container">
+        <div className="section-head">
+          <span className="eyebrow">Departments</span>
+          <h2>Specialist care under one roof</h2>
+          <p>From children's health to cancer care, our departments cover every stage of life.</p>
+        </div>
+        <div className="departments-grid">
+          {departmentsArray.map((depart) => (
+            <div key={depart.name} className="department">
+              <img src={depart.imageUrl} alt={depart.name} loading="lazy" />
+              <span>{depart.name}</span>
+            </div>
+          ))}
+        </div>
       </div>
-    </>
+    </section>
   );
 };
 

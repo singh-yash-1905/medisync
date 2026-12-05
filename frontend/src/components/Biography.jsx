@@ -1,39 +1,40 @@
 import React from "react";
+import { LuCheckCircle2 } from "react-icons/lu";
 
-const Biography = ({imageUrl}) => {
+const points = [
+  "Nine specialist departments with experienced, verified doctors",
+  "Online booking that our team reviews and confirms quickly",
+  "Modern diagnostics, from radiology to cardiac care",
+  "Care plans that put the patient, not the paperwork, first",
+];
+
+const Biography = ({ imageUrl }) => {
   return (
-    <>
-      <div className="container biography">
-        <div className="banner">
-          <img src={imageUrl} alt="whoweare" />
+    <section className="section">
+      <div className="container about">
+        <div className="about-image">
+          <img src={imageUrl} alt="The MediSync care team" />
         </div>
-        <div className="banner">
-          <p>Biography</p>
-          <h3>Who We Are</h3>
+        <div>
+          <span className="eyebrow">About us</span>
+          <h2>Modern medicine with a personal touch</h2>
           <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Ducimus
-            blanditiis sequi aperiam. Debitis fugiat harum ex maxime illo
-            consequatur mollitia voluptatem omnis nihil nesciunt beatae esse
-            ipsam, sapiente totam aspernatur porro ducimus aperiam nisi. Ex
-            magnam voluptatum consectetur reprehenderit fugiat recusandae aut
-            similique illum natus velit, praesentium nostrum nesciunt. Deleniti,
-            nesciunt laboriosam totam iusto!
+            MediSync Medical Institute brings specialists, diagnostics and
+            patient services together in one place. Our goal is simple: make
+            good healthcare easy to reach, from booking your first appointment
+            to your follow-up visit.
           </p>
-          <p>We are all in 2024!</p>
-          <p>We are working on a MERN STACK PROJECT.</p>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Dolores
-            assumenda exercitationem accusamus sit repellendus quo optio dolorum
-            corporis corrupti. Quas similique vel minima veniam tenetur
-            obcaecati atque magni suscipit laboriosam! Veniam vitae minus nihil
-            cupiditate natus provident. Ex illum quasi pariatur odit nisi
-            voluptas illo qui ipsum mollitia. Libero, assumenda?
-          </p>
-          <p>Lorem ipsum dolor sit amet!</p>
-          <p>Coding is fun!</p>
+          <ul className="checklist">
+            {points.map((point) => (
+              <li key={point}>
+                <LuCheckCircle2 />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    </>
+    </section>
   );
 };
 

@@ -1,15 +1,16 @@
 import React from "react";
-import Hero from "../components/Hero";
+import PageHeader from "../components/PageHeader";
 import AppointmentForm from "../components/AppointmentForm";
 
 const Appointment = () => {
   return (
     <>
-      <Hero
-        title={"Schedule Your Appointment | MediSync Medical Institute"}
-        imageUrl={"/signin.png"}
+      <PageHeader
+        eyebrow="Book online"
+        title="Schedule your appointment"
+        text="Tell us a little about yourself and choose a doctor. Our team will confirm your visit."
       />
-      <AppointmentForm/>
+      <AppointmentForm />
     </>
   );
 };

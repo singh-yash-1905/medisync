@@ -4,13 +4,15 @@ import App from "./App.jsx";
 
 export const Context = createContext({ isAuthenticated: false });
 
+// Login state shared by every page. `user` is the logged-in staff member;
+// user.role is "Admin", "Doctor" or "Receptionist".
 const AppWrapper = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [admin, setAdmin] = useState({});
+  const [user, setUser] = useState({});
 
   return (
     <Context.Provider
-      value={{ isAuthenticated, setIsAuthenticated, admin, setAdmin }}
+      value={{ isAuthenticated, setIsAuthenticated, user, setUser }}
     >
       <App />
     </Context.Provider>

@@ -1,24 +1,38 @@
 import React, { useContext, useState } from "react";
-import { TiHome } from "react-icons/ti";
-import { RiLogoutBoxFill } from "react-icons/ri";
-import { AiFillMessage } from "react-icons/ai";
-import { GiHamburgerMenu } from "react-icons/gi";
-import { FaUserDoctor } from "react-icons/fa6";
-import { MdAddModerator } from "react-icons/md";
-import { IoPersonAddSharp } from "react-icons/io5";
+import { NavLink, Link } from "react-router-dom";
+import {
+  LuLayoutDashboard,
+  LuCalendarPlus,
+  LuStethoscope,
+  LuUserPlus,
+  LuUsers,
+  LuMail,
+  LuLogOut,
+  LuMenu,
+} from "react-icons/lu";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { Context } from "../main";
-import { useNavigate } from "react-router-dom";
+import Logo from "./Logo";
+
+// Each link lists the roles that may see it. The backend enforces the same rules.
+const links = [
+  { to: "/", label: "Overview", icon: <LuLayoutDashboard />, end: true, roles: ["Admin", "Receptionist"] },
+  { to: "/", label: "My appointments", icon: <LuLayoutDashboard />, end: true, roles: ["Doctor"] },
+  { to: "/appointment/new", label: "Book appointment", icon: <LuCalendarPlus />, roles: ["Admin", "Receptionist"] },
+  { to: "/doctors", label: "Doctors", icon: <LuStethoscope />, roles: ["Admin", "Receptionist"] },
+  { to: "/messages", label: "Messages", icon: <LuMail />, roles: ["Admin", "Receptionist"] },
+  { to: "/doctor/addnew", label: "Add doctor", icon: <LuUserPlus />, roles: ["Admin"] },
+  { to: "/staff/addnew", label: "Add staff", icon: <LuUsers />, roles: ["Admin"] },
+];
 
 const Sidebar = () => {
   const [show, setShow] = useState(false);
-
-  const { isAuthenticated, setIsAuthenticated } = useContext(Context);
+  const { setIsAuthenticated, user } = useContext(Context);
 
   const handleLogout = async () => {
     await axios
-      .get("http://localhost:4000/api/v1/user/admin/logout", {
+      .get("http://localhost:4000/api/v1/user/staff/logout", {
         withCredentials: true,
       })
       .then((res) => {
@@ -26,54 +40,52 @@ const Sidebar = () => {
         setIsAuthenticated(false);
       })
       .catch((err) => {
-        toast.error(err.response.data.message);
+        toast.error(err.response?.data?.message || "Logout failed");
       });
   };
 
-  const navigateTo = useNavigate();
-
-  const gotoHomePage = () => {
-    navigateTo("/");
-    setShow(!show);
-  };
-  const gotoDoctorsPage = () => {
-    navigateTo("/doctors");
-    setShow(!show);
-  };
-  const gotoMessagesPage = () => {
-    navigateTo("/messages");
-    setShow(!show);
-  };
-  const gotoAddNewDoctor = () => {
-    navigateTo("/doctor/addnew");
-    setShow(!show);
-  };
-  const gotoAddNewAdmin = () => {
-    navigateTo("/admin/addnew");
-    setShow(!show);
-  };
+  const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
+  const visibleLinks = links.filter((link) => link.roles.includes(user?.role));
 
   return (
     <>
-      <nav
-        style={!isAuthenticated ? { display: "none" } : { display: "flex" }}
-        className={show ? "show sidebar" : "sidebar"}
-      >
-        <div className="links">
-          <TiHome onClick={gotoHomePage} />
-          <FaUserDoctor onClick={gotoDoctorsPage} />
-          <MdAddModerator onClick={gotoAddNewAdmin} />
-          <IoPersonAddSharp onClick={gotoAddNewDoctor} />
-          <AiFillMessage onClick={gotoMessagesPage} />
-          <RiLogoutBoxFill onClick={handleLogout} />
-        </div>
-      </nav>
-      <div
-        className="wrapper"
-        style={!isAuthenticated ? { display: "none" } : { display: "flex" }}
-      >
-        <GiHamburgerMenu className="hamburger" onClick={() => setShow(!show)} />
+      {/* Top bar with a menu button, only on small screens */}
+      <div className="mobile-bar">
+        <Link to="/">
+          <Logo size={32} />
+        </Link>
+        <button onClick={() => setShow(true)} aria-label="Open menu">
+          <LuMenu />
+        </button>
       </div>
+      <div className={show ? "backdrop open" : "backdrop"} onClick={() => setShow(false)} />
+
+      <aside className={show ? "sidebar open" : "sidebar"}>
+        <Logo light />
+        <p className="sidebar-label">Menu</p>
+        <nav>
+          {visibleLinks.map((link) => (
+            <NavLink key={link.label} to={link.to} end={link.end} onClick={() => setShow(false)}>
+              {link.icon}
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="sidebar-user">
+          <span className="avatar">{initials}</span>
+          <div>
+            <strong>
+              {user?.role === "Doctor" ? "Dr. " : ""}
+              {user?.firstName} {user?.lastName}
+            </strong>
+            <span className={`role-badge role-${user?.role}`}>{user?.role}</span>
+          </div>
+          <button onClick={handleLogout} title="Log out" aria-label="Log out">
+            <LuLogOut />
+          </button>
+        </div>
+      </aside>
     </>
   );
 };
