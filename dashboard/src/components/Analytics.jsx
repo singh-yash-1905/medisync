@@ -10,9 +10,9 @@ import {
   LuXCircle,
   LuCheckCircle2,
 } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { BarList, ChartCard, ColumnChart, TrendChart } from "./charts";
-import { formatDate } from "../utils/format";
+import { formatDate } from "@shared/format";
 
 const RANGES = [7, 30, 90];
 const shortDate = (iso, long) =>

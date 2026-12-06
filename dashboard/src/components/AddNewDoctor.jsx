@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuUserPlus, LuImagePlus } from "react-icons/lu";
 import { Context } from "../main";
-import api from "../api";
+import api from "@shared/api";
 
 const departmentsArray = [
   "Pediatrics",

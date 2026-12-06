@@ -5,7 +5,7 @@ import Departments from "../components/Departments";
 import DoctorsSection from "../components/DoctorsSection";
 import Biography from "../components/Biography";
 import MessageForm from "../components/MessageForm";
-import api from "../api";
+import api from "@shared/api";
 
 const Home = () => {
   // Loaded once here and shared, so the department cards can show doctor counts

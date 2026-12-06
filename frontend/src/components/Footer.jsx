@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { LuMail, LuMapPin } from "react-icons/lu";
-import Logo from "./Logo";
+import Logo from "@shared/Logo";
 import { DASHBOARD_URL } from "../utils/links";
 
 const hours = [

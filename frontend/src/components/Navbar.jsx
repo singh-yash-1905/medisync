@@ -1,10 +1,10 @@
 import React, { useContext, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { LuMenu, LuX, LuLogOut } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { toast } from "react-toastify";
 import { Context } from "../main";
-import Logo from "./Logo";
+import Logo from "@shared/Logo";
 
 const Navbar = () => {
   const [show, setShow] = useState(false);

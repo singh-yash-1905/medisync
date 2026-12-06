@@ -31,7 +31,7 @@ Cover these, in order:
 
 ### CV bullets you can honestly use
 
-- Built a MERN hospital management system with a patient portal, a role-based staff dashboard (Admin / Doctor / Receptionist) and a 20+ endpoint REST API.
+- Built MediSync, a MERN clinic management platform with a patient portal, a role-based staff dashboard (Admin / Doctor / Receptionist) and a 20+ endpoint REST API.
 - Implemented JWT authentication in HttpOnly cookies with two-step middleware (authenticate → authorize). Server-side ownership checks stop doctors and patients from reaching other users' records.
 - Hardened the API against OWASP risks: NoSQL-injection filtering, bcrypt password hashing, rate-limited login (brute force), Helmet security headers, field whitelisting (mass assignment) and request size limits.
 - Moved filtering, search and pagination to MongoDB, with compound indexes and an aggregation pipeline for dashboard statistics, so page load stays constant as data grows.

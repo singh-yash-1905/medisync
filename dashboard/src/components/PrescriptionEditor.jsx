@@ -13,10 +13,10 @@ import {
   LuSave,
   LuTrash2,
 } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { Context } from "../main";
-import PrescriptionDocument from "./PrescriptionDocument";
-import { formatDate, formatTime } from "../utils/format";
+import PrescriptionDocument from "@shared/PrescriptionDocument";
+import { formatDate, formatTime } from "@shared/format";
 
 // Suggestions for the medicine fields (a <datalist>: the doctor can still type anything).
 const COMMON_MEDICINES = [

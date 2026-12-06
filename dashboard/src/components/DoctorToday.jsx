@@ -16,9 +16,9 @@ import {
   LuUserX,
   LuUsers,
 } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { Context } from "../main";
-import { formatDate, formatTime } from "../utils/format";
+import { formatDate, formatTime } from "@shared/format";
 
 const localToday = () => {
   const d = new Date();

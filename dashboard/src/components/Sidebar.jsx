@@ -14,10 +14,10 @@ import {
   LuList,
   LuBarChart3,
 } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { toast } from "react-toastify";
 import { Context } from "../main";
-import Logo from "./Logo";
+import Logo from "@shared/Logo";
 
 // Each link lists the roles that may see it. The backend enforces the same rules.
 const links = [

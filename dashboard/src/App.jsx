@@ -13,7 +13,7 @@ import DoctorToday from "./components/DoctorToday";
 import Analytics from "./components/Analytics";
 import RequireRole from "./components/RequireRole";
 import { Context } from "./main";
-import api from "./api";
+import api from "@shared/api";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Sidebar from "./components/Sidebar";

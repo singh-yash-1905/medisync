@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuUsers, LuShieldCheck, LuClipboardList } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 
 // Which backend route creates which kind of staff account.
 const staffRoles = [

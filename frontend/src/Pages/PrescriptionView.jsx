@@ -1,9 +1,9 @@
 import React, { useContext, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { LuArrowLeft, LuPrinter } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { Context } from "../main";
-import PrescriptionDocument from "../components/PrescriptionDocument";
+import PrescriptionDocument from "@shared/PrescriptionDocument";
 
 // /prescription/:appointmentId: the patient's own prescription, printable.
 const PrescriptionView = () => {

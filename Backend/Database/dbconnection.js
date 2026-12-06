@@ -8,8 +8,8 @@ mongoose.set("sanitizeFilter", true);
 // refuse to start without a database rather than serve errors to every request.
 export const dbconnection = async () => {
   await mongoose.connect(process.env.MONGO_URI, {
-    // The original name (with its typo) is kept as the default so existing data is found.
-    dbName: process.env.DB_NAME || "Hostpital_management_MERN_stack",
+    // The database inside the server/cluster. Render sets DB_NAME=medisync-live.
+    dbName: process.env.DB_NAME || "medisync",
     // Connection pool: up to 20 open connections reused across requests, so a
     // request doesn't pay to open a new connection every time.
     maxPoolSize: Number(process.env.DB_POOL_SIZE || 20),

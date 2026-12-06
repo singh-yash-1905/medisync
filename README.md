@@ -1,11 +1,11 @@
-# MediSync: Hospital Management System (MERN)
+# MediSync
 
-A full-stack hospital appointment platform with a **patient website**, a **role-based staff
-dashboard** and a secure **REST API**.
+A full-stack clinic management platform with a **patient website**, a **role-based staff
+dashboard**, a secure **REST API** and a **Flutter mobile app**.
 
-**Live demo:** _add your Render link here after deploying (see [DEPLOYMENT.md](DEPLOYMENT.md))_. The login pages have one-click **Try as Patient / Doctor / Receptionist / Admin** buttons, so no password is needed. The staff dashboard is at `/admin`.
+**Live demo:** https://medisync-88z4.onrender.com (staff dashboard: https://medisync-88z4.onrender.com/admin). The login pages have one-click **Try as Patient / Doctor / Receptionist / Admin** buttons, so no password is needed. The free server sleeps when idle, so the first visit can take up to a minute.
 
-![Stack](https://img.shields.io/badge/stack-MongoDB%20·%20Express%20·%20React%20·%20Node-0f766e)
+![Stack](https://img.shields.io/badge/stack-MongoDB%20·%20Express%20·%20React%20·%20Node%20·%20Flutter-0f766e)
 
 ## Features
 
@@ -40,7 +40,7 @@ dashboard** and a secure **REST API**.
 
 ## Tech stack
 
-React 18 · Vite · React Router · axios · Node.js · Express 4 · MongoDB · Mongoose 8 · JWT · bcryptjs · Helmet · express-rate-limit · Cloudinary
+React 18 · Vite · React Router · axios · Flutter · BLoC · Node.js · Express 4 · MongoDB · Mongoose 8 · JWT · bcryptjs · Helmet · express-rate-limit · Cloudinary
 
 ## Project structure
 
@@ -48,6 +48,8 @@ React 18 · Vite · React Router · axios · Node.js · Express 4 · MongoDB · 
 Backend/     Express REST API (models, controllers, routers, middlewares)
 frontend/    Patient website (React)
 dashboard/   Staff dashboard (React)
+shared/      Code used by both React apps (API client, logo, prescription layout)
+mobile/      Flutter app for patients, doctors and staff (see mobile/README.md)
 ```
 
 ## Run locally
@@ -68,6 +70,7 @@ npm run dev                               # API :4000, website :5173, dashboard 
 - [DEPLOYMENT.md](DEPLOYMENT.md): deploying to MongoDB Atlas + Render (one service)
 - [ROADMAP.md](ROADMAP.md): market comparison and next features
 - [INTERVIEW_PREP.md](INTERVIEW_PREP.md): architecture and design decisions explained
+- [mobile/README.md](mobile/README.md) and [mobile/LEARN.md](mobile/LEARN.md): the Flutter app and how it is built
 
 ## API overview
 

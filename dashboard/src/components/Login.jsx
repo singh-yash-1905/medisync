@@ -3,8 +3,8 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuLogIn, LuCalendarCheck, LuStethoscope, LuClipboardList } from "react-icons/lu";
 import { Context } from "../main";
-import api from "../api";
-import Logo from "./Logo";
+import api from "@shared/api";
+import Logo from "@shared/Logo";
 import DemoLogin from "./DemoLogin";
 
 const Login = () => {

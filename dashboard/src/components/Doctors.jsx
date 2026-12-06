@@ -1,4 +1,4 @@
-import api from "../api";
+import api from "@shared/api";
 import React, { useContext, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { Context } from "../main";

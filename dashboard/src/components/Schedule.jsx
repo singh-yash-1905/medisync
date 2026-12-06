@@ -1,9 +1,9 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { LuBadgeCheck, LuCalendarOff, LuClock, LuPlus, LuSave, LuX } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { Context } from "../main";
-import { formatDate, formatTime } from "../utils/format";
+import { formatDate, formatTime } from "@shared/format";
 
 // Monday first, the way people read a week. Values are JS day numbers (0 = Sunday).
 const WEEK = [

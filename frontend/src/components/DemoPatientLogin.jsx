@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuUser, LuShieldCheck } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { Context } from "../main";
 import { DASHBOARD_URL } from "../utils/links";
 

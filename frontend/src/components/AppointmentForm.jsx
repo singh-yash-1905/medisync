@@ -1,4 +1,4 @@
-import api from "../api";
+import api from "@shared/api";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -15,7 +15,7 @@ import {
 } from "react-icons/lu";
 import { Context } from "../main";
 import { departments, departmentNames } from "../data/departments";
-import { formatTime } from "../utils/format";
+import { formatTime } from "@shared/format";
 
 // YYYY-MM-DD in the visitor's own time zone.
 const isoDay = (date) => {

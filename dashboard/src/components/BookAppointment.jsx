@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import api from "../api";
+import api from "@shared/api";
 import { LuCalendarPlus, LuUser, LuStethoscope } from "react-icons/lu";
-import { formatTime } from "../utils/format";
+import { formatTime } from "@shared/format";
 
 const departmentsArray = [
   "Pediatrics",

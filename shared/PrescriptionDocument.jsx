@@ -1,6 +1,6 @@
 import React from "react";
 import "./prescription.css";
-import { formatDate, formatTime } from "../utils/format";
+import { formatDate, formatTime } from "./format";
 
 // The prescription as it looks on paper. Used on screen and when printing
 // ("Print / Save as PDF" uses the browser's own print dialog, so no PDF library

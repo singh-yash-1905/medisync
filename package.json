@@ -1,8 +1,8 @@
 {
-  "name": "hospital-management-system",
+  "name": "medisync",
   "version": "1.0.0",
   "private": true,
-  "description": "MediSync: MERN hospital management system with a patient website, staff dashboard and REST API",
+  "description": "MediSync: clinic management with a patient website, staff dashboard, REST API and Flutter app",
   "scripts": {
     "install:all": "npm install && npm install --prefix Backend && npm install --prefix frontend && npm install --prefix dashboard",
     "start:frontend": "npm run dev --prefix frontend",

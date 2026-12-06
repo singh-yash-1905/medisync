@@ -20,7 +20,7 @@ The project is **three separate apps plus a database** (MERN = MongoDB, Express,
                                |
                                v   Mongoose
                     MongoDB on your PC (port 27017)
-                    database: Hostpital_management_MERN_stack
+                    database: medisync
 ```
 
 - **frontend/** is the public site. Patients register, log in, book appointments, and send contact messages.
@@ -99,7 +99,7 @@ must be unique.
 **Start over with an empty database:**
 
 ```powershell
-mongosh "mongodb://127.0.0.1:27017/Hostpital_management_MERN_stack" --eval "db.dropDatabase()"
+mongosh "mongodb://127.0.0.1:27017/medisync" --eval "db.dropDatabase()"
 ```
 
 ```powershell
@@ -109,7 +109,7 @@ npm run seed
 **Peek at the data** (read-only):
 
 ```powershell
-mongosh "mongodb://127.0.0.1:27017/Hostpital_management_MERN_stack" --eval "db.users.find({}, {firstName:1, lastName:1, email:1, role:1})"
+mongosh "mongodb://127.0.0.1:27017/medisync" --eval "db.users.find({}, {firstName:1, lastName:1, email:1, role:1})"
 ```
 
 MongoDB Compass (a GUI) works too: connect to `mongodb://127.0.0.1:27017`.
@@ -318,5 +318,6 @@ Backend/
   seed.js              creates the first admin + demo doctor
 frontend/src/          patient site: Pages/ (one per URL), components/, main.jsx (login state via React Context)
 dashboard/src/         admin dashboard: components/ (one per screen), main.jsx (login state)
-backend copy/          an old duplicate of the backend. Nothing uses it.
+shared/                code used by both the website and the dashboard (API client, logo, prescription layout)
+mobile/                Flutter app (see mobile/README.md)
 ```

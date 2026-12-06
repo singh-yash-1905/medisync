@@ -1,4 +1,4 @@
-import api from "../api";
+import api from "@shared/api";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { LuMail, LuMapPin, LuClock, LuSend } from "react-icons/lu";

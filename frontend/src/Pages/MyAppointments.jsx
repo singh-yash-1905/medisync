@@ -2,10 +2,10 @@ import React, { useContext, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { LuCalendarDays, LuCalendarPlus, LuFileText, LuStethoscope, LuX } from "react-icons/lu";
-import api from "../api";
+import api from "@shared/api";
 import { Context } from "../main";
 import PageHeader from "../components/PageHeader";
-import { formatDate, formatTime } from "../utils/format";
+import { formatDate, formatTime } from "@shared/format";
 
 const today = new Date().toISOString().slice(0, 10);
 

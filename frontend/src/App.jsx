@@ -9,7 +9,7 @@ import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import api from "./api";
+import api from "@shared/api";
 import { Context } from "./main";
 import Login from "./Pages/Login";
 import NotFound from "./Pages/NotFound";

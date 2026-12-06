@@ -1,9 +1,9 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { Context } from "../main";
 import { Link } from "react-router-dom";
-import api from "../api";
+import api from "@shared/api";
 import { toast } from "react-toastify";
-import { formatDate, formatTime } from "../utils/format";
+import { formatDate, formatTime } from "@shared/format";
 import {
   LuCalendarDays,
   LuClock,

@@ -1,4 +1,4 @@
-import api from "../api";
+import api from "@shared/api";
 import React, { useContext, useEffect, useState } from "react";
 import { Context } from "../main";
 import { Navigate } from "react-router-dom";
