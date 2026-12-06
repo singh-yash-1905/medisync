@@ -12,6 +12,13 @@ services:
     buildCommand: npm run render-build
     startCommand: npm start
     healthCheckPath: /api/v1/health
+    # Don't redeploy the website when only the Flutter app or the docs change
+    # (saves build minutes and keeps the live demo from restarting).
+    buildFilter:
+      ignoredPaths:
+        - mobile/**
+        - "**/*.md"
+        - .claude/**
     envVars:
       - key: NODE_ENV
         value: production
