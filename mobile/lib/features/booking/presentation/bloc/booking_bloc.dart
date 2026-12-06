@@ -11,7 +11,7 @@ import 'booking_state.dart';
 
 /// The booking form's ViewModel: department -> doctor -> day -> time -> confirm.
 class BookingBloc extends Bloc<BookingEvent, BookingState> {
-  BookingBloc(this._doctors, this._appointments) : super(const BookingState()) {
+  BookingBloc(this._doctors, this._appointments, {this.byStaff = false}) : super(const BookingState()) {
     on<BookingStarted>(_onStarted);
     on<BookingDepartmentSelected>(_onDepartmentSelected);
     on<BookingDoctorSelected>((event, emit) => _selectDoctor(event.doctor, emit));
@@ -26,6 +26,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
 
   final DoctorRepository _doctors;
   final AppointmentRepository _appointments;
+  final bool byStaff; // front desk booking for a walk-in patient
 
   /// How far ahead patients can book.
   static const daysAhead = 60;
@@ -100,7 +101,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         time: time,
         address: event.address,
         hasVisited: event.hasVisited,
-      ));
+      ), byStaff: byStaff);
       emit(state.copyWith(submitStatus: SubmitStatus.success, message: () => message));
     } on ApiException catch (e) {
       emit(state.copyWith(submitStatus: SubmitStatus.failure, message: () => e.message));

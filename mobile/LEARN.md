@@ -470,6 +470,133 @@ nothing. That's a classic "works on my emulator" bug.
 
 ---
 
+## Phase 4 lessons (front desk and admin)
+
+## 20. Debounce: wait until the user stops typing
+
+Searching on every keystroke sends 7 requests for "lakshmi". `DeskTab` restarts a
+400 ms `Timer` on each change and only sends `DeskSearchChanged` when it fires:
+
+```dart
+void _onSearchChanged(String value) {
+  _debounce?.cancel();                                   // typing again? start over
+  _debounce = Timer(const Duration(milliseconds: 400), () {
+    if (mounted) context.read<FrontDeskBloc>().add(DeskSearchChanged(value));
+  });
+}
+```
+
+Cancel the timer in `dispose()`. The BLoC still guards against slow answers with the
+request counter (lesson 18), because debouncing reduces requests but can't stop an
+older one from arriving last. The test `an older search answer never replaces a
+newer one` fails without that guard.
+
+(Alternative: a custom `EventTransformer` on the BLoC, usually with the `rxdart`
+or `bloc_concurrency` packages. The Timer needs no package and is easy to explain.)
+
+---
+
+## 21. Pagination: infinite scroll
+
+The server sends 20 appointments a page plus `page` / `pages`. The screen asks for
+more when the list nears the end:
+
+```dart
+_scroll.addListener(() {
+  if (_scroll.position.extentAfter < 400) bloc.add(const DeskNextPageRequested());
+});
+```
+
+The listener fires on every scroll pixel, so the BLoC ignores the event while a page
+is already loading (`if (state.loadingMore || !state.hasMore) return;`). The test
+sends the event twice and checks page 2 was requested **once**. New rows are appended
+(`[...state.appointments, ...result.appointments]`), and an extra row at the bottom
+shows a spinner while loading.
+
+---
+
+## 22. One screen, two modes
+
+Patients and receptionists book the same way (department → doctor → day → time),
+but the receptionist must also type the patient's details. Instead of copying the
+booking screen:
+
+- `BookingScreen.open(context, patient: user)`: the patient books for themself
+- `BookingScreen.open(context)`: no patient = walk-in mode, which shows
+  `WalkInFields`, and the BLoC posts to `/appointment/staff/post`
+
+One `bool byStaff` in the BLoC and one `patient == null` check in the screen. Every
+fix to slots, races or the 409 "slot taken" handling now helps both.
+
+---
+
+## 23. `context` and providers: why `Builder`?
+
+`context.read<X>()` searches **upwards** from the widget whose `context` you use.
+In `HomeShell.build`, the `context` belongs to `HomeShell`, which sits *above* the
+`MultiBlocProvider` it returns, so `context.read<FrontDeskBloc>()` would fail.
+`Builder` creates a child widget with its own context **below** the providers:
+
+```dart
+final shell = Builder(builder: (innerContext) => Scaffold(
+  floatingActionButton: FloatingActionButton.extended(onPressed: () => _openWalkIn(innerContext), ...),
+  ...
+));
+return MultiBlocProvider(providers: [...], child: shell);
+```
+
+The classic error message is "could not find the correct Provider above this
+widget". When you see it, ask: is my `context` above or below the provider?
+
+---
+
+## 24. Optional data must not break the screen
+
+The admin overview loads the numbers **and** the activity feed. The feed is a nice
+extra, so its failure shouldn't hide the numbers:
+
+```dart
+final activityFuture = _repository.getActivity().onError<ApiException>((_, _) => []);
+final overview = await _repository.getOverview(days: range); // the part that matters
+final activity = await activityFuture;                       // [] if it failed
+```
+
+Both start at once (the activity request is sent before the first `await`).
+`onError` is attached immediately, so a failure is never "unhandled". The test
+`a failing activity feed still shows the numbers` proves it.
+
+---
+
+## 25. Small Dart tricks used in this phase
+
+- **Dates hidden in MongoDB ids.** Contact messages have no date field, but an
+  ObjectId's first 8 hex characters are the creation time in seconds:
+  `int.parse(id.substring(0, 8), radix: 16)`. See `ContactMessage.createdAtFromObjectId`.
+- **Null-aware map entries (Dart 3.8).** `{'status': ?status}` adds the key only
+  when `status` isn't null, replacing `if (status != null) 'status': status`.
+- **Records for small groups of values.** `(null, 'All', 'total')` in the filter
+  bar, and `for (final (status, label, key) in _filters)` to unpack them. No class
+  needed for three values used in one place.
+
+---
+
+## 26. Charts people can read
+
+The analytics screen follows a few data-visualisation rules:
+
+- **Not everything is a chart.** Headline numbers are tiles. "Online vs front desk"
+  is two numbers with percentages, not a pie.
+- **One series, no legend.** The daily trend has one line; its title names it. Tap
+  it for exact numbers (the tooltip).
+- **Never colour alone.** Every bar has its label and value written next to it; the
+  KPI change has ▲/▼ and words, not only green/red.
+- **Colour has a job.** Department and workload bars use one hue (they show "how
+  many"). Status bars use the reserved status colours, the same as the chips everywhere else.
+- **Whole-number axes.** Gridlines step by a whole number (1, 2, 3...), never 1.25, which rounds to labels
+  that skip numbers (a bug caught by looking at the screen, not by tests).
+
+---
+
 ## Recipe: adding a feature (how Phase 2 was built)
 
 Example: "My visits" for patients (now in `features/appointments/`).
@@ -498,4 +625,5 @@ Example: "My visits" for patients (now in `features/appointments/`).
 - *"What does `sealed` give you?"* Exhaustive `switch`: the compiler tells you every screen that must handle a new state.
 - *"How do you stop double booking?"* Three layers: the app only offers free slots, it drops outdated slot answers (race), and the database's unique index rejects a second booking (409), after which the app reloads the slots.
 - *"Bloc or Cubit, sealed or copyWith?"* Bloc for many actions, Cubit for one or two; sealed states for screens that show one thing, one class + copyWith for forms.
+- *"How do you search a big list efficiently?"* Server-side filtering and paging (20 at a time, infinite scroll), a 400 ms debounce on typing, and a request counter so a slow old answer never replaces a newer one.
 - *"How does the app save doctors time?"* The day's queue shows each patient's age, earlier visits, last diagnosis and allergies before they walk in; "Copy last prescription" turns repeat visits (BP, diabetes) into a quick review; follow-ups due are listed with a call button.

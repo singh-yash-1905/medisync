@@ -60,7 +60,8 @@ class DoctorTodayTab extends StatelessWidget {
                 date: bloc.currentDate,
                 onPrevious: () => bloc.add(const DoctorDayShifted(-1)),
                 onNext: () => bloc.add(const DoctorDayShifted(1)),
-                onToday: state is DoctorDayLoaded && state.day.isToday
+                // Only offer "Today" when looking at (or loading) another day.
+                onToday: (bloc.currentDate ?? Dates.todayIso()) == Dates.todayIso()
                     ? null
                     : () => bloc.add(const DoctorDayRequested()),
               ),

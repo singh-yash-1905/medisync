@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/network/api_client.dart';
+import 'core/repository/analytics_repo/analytics_repository.dart';
 import 'core/repository/appointment_repo/appointment_repository.dart';
+import 'core/repository/message_repo/message_repository.dart';
 import 'core/repository/auth_repo/auth_repository.dart';
 import 'core/repository/doctor_repo/doctor_repository.dart';
 import 'core/repository/prescription_repo/prescription_repository.dart';
@@ -32,6 +34,8 @@ class MediSyncApp extends StatelessWidget {
         RepositoryProvider(create: (_) => DoctorRepository(apiClient)),
         RepositoryProvider(create: (_) => AppointmentRepository(apiClient)),
         RepositoryProvider(create: (_) => PrescriptionRepository(apiClient)),
+        RepositoryProvider(create: (_) => MessageRepository(apiClient)),
+        RepositoryProvider(create: (_) => AnalyticsRepository(apiClient)),
       ],
       // 2. App-wide BLoCs (ViewModels). Feature BLoCs are created by their screens.
       child: MultiBlocProvider(

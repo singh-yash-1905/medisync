@@ -1,6 +1,7 @@
 import '../../../core/utils/dates.dart';
 
-/// One booking, as returned by GET /appointment/patient/me.
+/// One booking. Patients get it from GET /appointment/patient/me, staff from
+/// GET /appointment/getall (same shape; staff screens also show who it's for).
 class AppointmentModel {
   final String id;
   final String date; // "YYYY-MM-DD"
@@ -9,6 +10,10 @@ class AppointmentModel {
   final String doctorName; // "Dr. Rohan Mehta"
   final String status; // Pending, Accepted, Rejected, Cancelled, Completed, No-show
   final bool hasPrescription;
+  final String patientName;
+  final String phone;
+  final String email;
+  final bool bookedOnline; // false = booked by the front desk
 
   const AppointmentModel({
     required this.id,
@@ -18,11 +23,16 @@ class AppointmentModel {
     required this.doctorName,
     required this.status,
     this.hasPrescription = false,
+    this.patientName = '',
+    this.phone = '',
+    this.email = '',
+    this.bookedOnline = true,
   });
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
     final doctor = json['doctor'] as Map<String, dynamic>? ?? {};
     final date = json['appointment_date']?.toString() ?? '';
+    final patientId = json['patientId']?.toString();
     return AppointmentModel(
       id: json['_id'] as String? ?? '',
       date: date.length >= 10 ? date.substring(0, 10) : date,
@@ -31,6 +41,11 @@ class AppointmentModel {
       doctorName: 'Dr. ${doctor['firstName'] ?? ''} ${doctor['lastName'] ?? ''}'.trim(),
       status: json['status'] as String? ?? 'Pending',
       hasPrescription: json['hasPrescription'] == true,
+      patientName: '${json['firstName'] ?? ''} ${json['lastName'] ?? ''}'.trim(),
+      phone: json['phone']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      // Same rule as the analytics: online if the patient booked it themselves.
+      bookedOnline: patientId != null && patientId == json['bookedBy']?.toString(),
     );
   }
 
@@ -49,5 +64,9 @@ class AppointmentModel {
         doctorName: doctorName,
         status: status ?? this.status,
         hasPrescription: hasPrescription,
+        patientName: patientName,
+        phone: phone,
+        email: email,
+        bookedOnline: bookedOnline,
       );
 }

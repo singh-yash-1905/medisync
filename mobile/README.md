@@ -46,7 +46,9 @@ flutter test
 | 1 | ✅ | Splash + saved login, patient/staff login, sign-up, demo logins, logout, role-based tabs, doctors by department, profile |
 | 2 | ✅ | Patient: book with live time slots, upcoming/past visits, cancel, prescriptions |
 | 3 | ✅ | Doctor: day queue with patient summaries, confirm / no-show, follow-ups due (tap to call), consultation with history, copy last prescription, write / edit prescriptions |
-| 4 | next | Reception: appointments, status updates, walk-in booking. Admin: analytics |
+| 4 | ✅ | Reception desk: all appointments with status filters + counts, search, infinite scroll, change status, walk-in booking, contact messages (call / reply). Admin: clinic analytics (7/30/90 days, KPIs vs previous period, daily trend chart, status / department / booking source, doctor workload, audit activity) |
+
+All four roles now have their own app. Ideas for later: push notifications (FCM) for confirmations and reminders, offline cache, a share/print PDF of prescriptions, and admin screens for adding staff (blocked in the public demo anyway).
 
 ## Folder map
 
@@ -68,7 +70,9 @@ lib/
     prescriptions/ data/ (PrescriptionModel)         presentation/ (PrescriptionCubit, PrescriptionScreen)
     doctor_day/    data/ (DoctorDay, QueuePatient, FollowUp)  presentation/ (DoctorDayBloc, DoctorTodayTab)
     consultation/  data/ (PrescriptionDraft, HistoryVisit)    presentation/ (ConsultationCubit, ConsultationScreen, medicine editor)
+    front_desk/    data/ (AppointmentsPage, ContactMessage)  presentation/ (FrontDeskBloc, MessagesCubit, DeskTab, MessagesTab)
+    analytics/     data/ (ClinicOverview, Kpis, DoctorLoad)  presentation/ (AnalyticsCubit, AnalyticsTab, chart widgets)
     home/      presentation/pages/home_shell.dart   (tabs per role)
     profile/   presentation/pages/profile_tab.dart
-test/          31 tests (API client, login, booking, visits, doctor day, consultation, models) with a fake server
+test/          40 tests (API client, login, booking, visits, doctor day, consultation, front desk, analytics) with a fake server
 ```

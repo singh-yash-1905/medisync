@@ -1,6 +1,7 @@
 import '../../../features/appointments/data/appointment_model.dart';
 import '../../../features/booking/data/booking_models.dart';
 import '../../../features/doctor_day/data/doctor_day_model.dart';
+import '../../../features/front_desk/data/front_desk_models.dart';
 import '../../network/api_client.dart';
 
 class AppointmentRepository {
@@ -15,8 +16,10 @@ class AppointmentRepository {
   }
 
   /// Books the visit; returns the server's confirmation message.
-  Future<String> book(BookingRequest request) async {
-    final data = await _api.post('/appointment/post', request.toJson());
+  /// Patients book for themselves; the front desk books for walk-in patients
+  /// (linked to the patient's account if one exists with that email).
+  Future<String> book(BookingRequest request, {bool byStaff = false}) async {
+    final data = await _api.post(byStaff ? '/appointment/staff/post' : '/appointment/post', request.toJson());
     return data['message'] as String? ?? 'Appointment requested!';
   }
 
@@ -39,7 +42,22 @@ class AppointmentRepository {
     return DoctorDay.fromJson(data);
   }
 
-  /// Accepted, No-show, ... (the server checks it's the doctor's own patient).
+  // ---- Front desk / Admin ----
+
+  /// One page of all appointments, newest first. `status` and `search`
+  /// (patient, doctor, email or department) are optional filters.
+  Future<AppointmentsPage> getAll({int page = 1, String? status, String? search}) async {
+    final data = await _api.get('/appointment/getall', query: {
+      'page': '$page',
+      'limit': '20',
+      'status': ?status, // '?' = only included when not null (Dart 3.8)
+      if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+    });
+    return AppointmentsPage.fromJson(data);
+  }
+
+  /// Accepted, No-show, ... Staff may change any appointment; a doctor only
+  /// their own (the server checks).
   Future<void> updateStatus(String appointmentId, String status) =>
       _api.put('/appointment/update/$appointmentId', {'status': status});
 }

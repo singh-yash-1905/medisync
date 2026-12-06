@@ -15,23 +15,29 @@ import '../bloc/booking_event.dart';
 import '../bloc/booking_state.dart';
 import '../widgets/date_strip.dart';
 import '../widgets/slot_picker.dart';
+import '../widgets/walk_in_fields.dart';
 
 /// Book a visit. Returns the server's confirmation message when booked
 /// (Navigator.pop(context, message)), or null if the user backs out.
+///
+/// Two modes, one screen: a patient books for themself (`patient` given, their
+/// details come from their profile), or the front desk books a walk-in
+/// (`patient` null, the receptionist types the details in).
 class BookingScreen extends StatelessWidget {
-  const BookingScreen({super.key, required this.patient, this.doctor});
+  const BookingScreen({super.key, this.patient, this.doctor});
 
-  final UserModel patient;
+  final UserModel? patient;
   final DoctorModel? doctor; // set when opened from a doctor's "Book" button
 
   /// Opens the screen with its own BookingBloc. The bloc lives exactly as long
   /// as this screen: BlocProvider(create:) closes it when the screen is popped.
-  static Future<String?> open(BuildContext context, {required UserModel patient, DoctorModel? doctor}) {
+  static Future<String?> open(BuildContext context, {UserModel? patient, DoctorModel? doctor}) {
     return Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => BlocProvider(
         create: (context) => BookingBloc(
           context.read<DoctorRepository>(),
           context.read<AppointmentRepository>(),
+          byStaff: patient == null,
         )..add(BookingStarted(doctorId: doctor?.id)),
         child: BookingScreen(patient: patient, doctor: doctor),
       ),
@@ -45,7 +51,7 @@ class BookingScreen extends StatelessWidget {
 class _BookingView extends StatefulWidget {
   const _BookingView({required this.patient});
 
-  final UserModel patient;
+  final UserModel? patient; // null = front desk booking a walk-in
 
   @override
   State<_BookingView> createState() => _BookingViewState();
@@ -54,11 +60,15 @@ class _BookingView extends StatefulWidget {
 class _BookingViewState extends State<_BookingView> {
   final _formKey = GlobalKey<FormState>();
   final _address = TextEditingController();
+  final _walkIn = WalkInControllers();
   bool _hasVisited = false;
+
+  bool get _isWalkIn => widget.patient == null;
 
   @override
   void dispose() {
     _address.dispose();
+    _walkIn.dispose();
     super.dispose();
   }
 
@@ -66,7 +76,7 @@ class _BookingViewState extends State<_BookingView> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     context.read<BookingBloc>().add(BookingSubmitted(
-          patient: widget.patient,
+          patient: widget.patient ?? _walkIn.toPatient(),
           address: _address.text.trim(),
           hasVisited: _hasVisited,
         ));
@@ -90,7 +100,7 @@ class _BookingViewState extends State<_BookingView> {
         final doctor = state.doctor;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Book a visit')),
+          appBar: AppBar(title: Text(_isWalkIn ? 'Book for a patient' : 'Book a visit')),
           body: switch (state.doctorsStatus) {
             LoadStatus.idle || LoadStatus.loading => const Center(child: CircularProgressIndicator()),
             LoadStatus.failure => MessageView(
@@ -129,14 +139,22 @@ class _BookingViewState extends State<_BookingView> {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: _SlotsSection(state: state),
                       ),
-                      const _Step(number: 5, title: 'Your details'),
+                      _Step(number: 5, title: _isWalkIn ? "Patient's details" : 'Your details'),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: _PatientDetails(
-                          patient: widget.patient,
-                          address: _address,
-                          hasVisited: _hasVisited,
-                          onHasVisitedChanged: (v) => setState(() => _hasVisited = v),
+                        child: Column(
+                          children: [
+                            if (_isWalkIn) ...[
+                              WalkInFields(controllers: _walkIn),
+                              const SizedBox(height: 12),
+                            ],
+                            _PatientDetails(
+                              patient: widget.patient,
+                              address: _address,
+                              hasVisited: _hasVisited,
+                              onHasVisitedChanged: (v) => setState(() => _hasVisited = v),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -334,7 +352,7 @@ class _PatientDetails extends StatelessWidget {
     required this.onHasVisitedChanged,
   });
 
-  final UserModel patient;
+  final UserModel? patient; // null for a walk-in (details typed above)
   final TextEditingController address;
   final bool hasVisited;
   final ValueChanged<bool> onHasVisitedChanged;
@@ -345,17 +363,18 @@ class _PatientDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: ListTile(
-            leading: InitialsAvatar(initials: patient.initials, radius: 20),
-            title: Text(patient.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('+91 ${patient.phone} · ${patient.email}',
-                maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (patient case final p?) ...[
+          Card(
+            child: ListTile(
+              leading: InitialsAvatar(initials: p.initials, radius: 20),
+              title: Text(p.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('+91 ${p.phone} · ${p.email}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text('From your profile', style: text.bodySmall?.copyWith(color: AppColors.ink500)),
-        const SizedBox(height: 14),
+          const SizedBox(height: 4),
+          Text('From your profile', style: text.bodySmall?.copyWith(color: AppColors.ink500)),
+          const SizedBox(height: 14),
+        ],
         TextFormField(
           controller: address,
           minLines: 1,
@@ -372,7 +391,7 @@ class _PatientDetails extends StatelessWidget {
           value: hasVisited,
           onChanged: onHasVisitedChanged,
           contentPadding: EdgeInsets.zero,
-          title: const Text("I've visited this clinic before"),
+          title: Text(patient == null ? 'Has visited this clinic before' : "I've visited this clinic before"),
         ),
       ],
     );

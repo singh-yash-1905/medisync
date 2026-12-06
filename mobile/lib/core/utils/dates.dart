@@ -30,4 +30,15 @@ class Dates {
 
   /// "2026-12-07" -> "7 Dec"
   static String short(String isoDay) => DateFormat('d MMM').format(parse(isoDay));
+
+  /// "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", else "7 Dec".
+  static String ago(DateTime time, {DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(time);
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+    if (diff.inHours < 24) return '${diff.inHours} h ago';
+    if (diff.inDays == 1) return 'yesterday';
+    if (diff.inDays < 7) return '${diff.inDays} days ago';
+    return DateFormat('d MMM').format(time);
+  }
 }

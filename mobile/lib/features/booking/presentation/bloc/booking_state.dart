@@ -1,7 +1,8 @@
+import '../../../../core/utils/load_status.dart';
 import '../../../doctors/data/doctor_model.dart';
 import '../../data/booking_models.dart';
 
-enum LoadStatus { idle, loading, loaded, failure }
+export '../../../../core/utils/load_status.dart'; // screens using BookingState need it too
 
 enum SubmitStatus { idle, submitting, success, failure }
 

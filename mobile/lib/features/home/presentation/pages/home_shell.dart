@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/repository/analytics_repo/analytics_repository.dart';
 import '../../../../core/repository/appointment_repo/appointment_repository.dart';
+import '../../../../core/repository/message_repo/message_repository.dart';
 import '../../../../core/repository/doctor_repo/doctor_repository.dart';
-import '../../../../core/widgets/status_views.dart';
+import '../../../analytics/presentation/cubit/analytics_cubit.dart';
+import '../../../analytics/presentation/pages/analytics_tab.dart';
 import '../../../appointments/presentation/bloc/visits_bloc.dart';
 import '../../../appointments/presentation/bloc/visits_event.dart';
 import '../../../appointments/presentation/pages/visits_tab.dart';
@@ -16,6 +19,11 @@ import '../../../doctors/data/doctor_model.dart';
 import '../../../doctors/presentation/bloc/doctor_bloc.dart';
 import '../../../doctors/presentation/bloc/doctor_event.dart';
 import '../../../doctors/presentation/pages/doctors_tab.dart';
+import '../../../front_desk/presentation/bloc/front_desk_bloc.dart';
+import '../../../front_desk/presentation/bloc/front_desk_event.dart';
+import '../../../front_desk/presentation/cubit/messages_cubit.dart';
+import '../../../front_desk/presentation/pages/desk_tab.dart';
+import '../../../front_desk/presentation/pages/messages_tab.dart';
 import '../../../profile/presentation/pages/profile_tab.dart';
 
 /// One bottom-navigation tab.
@@ -63,6 +71,19 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
+  /// Front desk: book for a walk-in or phone-in patient, then refresh the list.
+  /// Takes a context from BELOW the providers (see build), so it can read FrontDeskBloc.
+  Future<void> _openWalkIn(BuildContext innerContext) async {
+    final desk = innerContext.read<FrontDeskBloc>();
+    final messenger = ScaffoldMessenger.of(innerContext);
+    final message = await BookingScreen.open(innerContext); // no patient = walk-in mode
+    if (message == null) return;
+    desk.add(const DeskRequested());
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _openBooking({DoctorModel? doctor}) async {
     final message = await BookingScreen.open(context, patient: widget.user, doctor: doctor);
     if (message == null || !mounted) return; // backed out without booking
@@ -79,6 +100,8 @@ class _HomeShellState extends State<HomeShell> {
         ProfileTab(user: user));
     const doctors = _Tab('Doctors', Icons.medical_services_outlined,
         Icons.medical_services_rounded, DoctorsTab());
+    const desk = _Tab('Desk', Icons.event_note_outlined, Icons.event_note_rounded, DeskTab());
+    const messages = _Tab('Messages', Icons.mail_outline_rounded, Icons.mail_rounded, MessagesTab());
 
     return switch (user.role) {
       'Patient' => [
@@ -93,31 +116,16 @@ class _HomeShellState extends State<HomeShell> {
           profile,
         ],
       'Receptionist' => [
-          const _Tab(
-            'Desk',
-            Icons.event_note_outlined,
-            Icons.event_note_rounded,
-            ComingSoonView(
-              icon: Icons.support_agent_rounded,
-              title: 'Front desk',
-              message: 'Appointments, check-ins and walk-in booking arrive in the next update.',
-            ),
-          ),
+          desk,
           doctors,
+          messages,
           profile,
         ],
       _ => [
-          const _Tab(
-            'Overview',
-            Icons.insights_outlined,
-            Icons.insights_rounded,
-            ComingSoonView(
-              icon: Icons.insights_rounded,
-              title: 'Clinic analytics',
-              message: 'Visit numbers, doctor workload and trends arrive in the next update.',
-            ),
-          ),
+          const _Tab('Overview', Icons.insights_outlined, Icons.insights_rounded, AnalyticsTab()),
+          desk,
           doctors,
+          messages,
           profile,
         ],
     };
@@ -128,8 +136,11 @@ class _HomeShellState extends State<HomeShell> {
     final tabs = _tabsFor(widget.user);
     final index = _index.clamp(0, tabs.length - 1);
     final onVisits = widget.user.isPatient && index == _visitsTab;
+    final onDesk = tabs[index].label == 'Desk';
 
-    Widget shell = Scaffold(
+    // Builder gives a context that is BELOW the providers returned at the end
+    // of this method, so the walk-in button can read FrontDeskBloc from it.
+    final shell = Builder(builder: (innerContext) => Scaffold(
       appBar: AppBar(title: Text(tabs[index].label == 'Home' ? 'MediSync' : tabs[index].label)),
       // IndexedStack keeps every tab alive, so switching tabs doesn't reload them.
       body: IndexedStack(index: index, children: [for (final t in tabs) t.page]),
@@ -139,7 +150,13 @@ class _HomeShellState extends State<HomeShell> {
               icon: const Icon(Icons.add_rounded),
               label: const Text('Book a visit'),
             )
-          : null,
+          : onDesk
+              ? FloatingActionButton.extended(
+                  onPressed: () => _openWalkIn(innerContext),
+                  icon: const Icon(Icons.person_add_alt_1_rounded),
+                  label: const Text('Walk-in'),
+                )
+              : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => _index = i),
@@ -152,15 +169,15 @@ class _HomeShellState extends State<HomeShell> {
             ),
         ],
       ),
-    );
-
-    // BlocProvider.value shares a bloc we own; it won't close it for us.
-    if (_visitsBloc != null) shell = BlocProvider.value(value: _visitsBloc!, child: shell);
+    ));
 
     // These BLoCs live as long as the home screen and are created only when a
-    // tab first needs them (BlocProvider is lazy by default).
+    // tab first needs them (BlocProvider is lazy by default), so each role
+    // only ever creates the ones its tabs use.
     return MultiBlocProvider(
       providers: [
+        // BlocProvider.value shares a bloc we own; it won't close it for us.
+        if (_visitsBloc != null) BlocProvider.value(value: _visitsBloc!),
         BlocProvider(
           create: (context) =>
               DoctorBloc(context.read<DoctorRepository>())..add(const DoctorsRequested()),
@@ -169,6 +186,12 @@ class _HomeShellState extends State<HomeShell> {
           create: (context) =>
               DoctorDayBloc(context.read<AppointmentRepository>())..add(const DoctorDayRequested()),
         ),
+        BlocProvider(
+          create: (context) =>
+              FrontDeskBloc(context.read<AppointmentRepository>())..add(const DeskRequested()),
+        ),
+        BlocProvider(create: (context) => MessagesCubit(context.read<MessageRepository>())..load()),
+        BlocProvider(create: (context) => AnalyticsCubit(context.read<AnalyticsRepository>())..load()),
       ],
       child: shell,
     );
