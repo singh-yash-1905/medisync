@@ -1,3 +1,5 @@
+import '../../../core/utils/dates.dart';
+
 /// A doctor as shown on the public doctor list (GET /user/doctors).
 class DoctorModel {
   final String id;
@@ -6,6 +8,7 @@ class DoctorModel {
   final String department;
   final String? avatarUrl;
   final List<int> workingDays; // 0 = Sunday ... 6 = Saturday
+  final List<String> unavailableDates; // leave days, "YYYY-MM-DD"
 
   const DoctorModel({
     required this.id,
@@ -14,6 +17,7 @@ class DoctorModel {
     required this.department,
     this.avatarUrl,
     this.workingDays = const [],
+    this.unavailableDates = const [],
   });
 
   factory DoctorModel.fromJson(Map<String, dynamic> json) {
@@ -28,6 +32,9 @@ class DoctorModel {
           .whereType<num>()
           .map((d) => d.toInt())
           .toList(),
+      unavailableDates: (schedule['unavailableDates'] as List<dynamic>? ?? [])
+          .map((d) => d.toString())
+          .toList(),
     );
   }
 
@@ -37,10 +44,31 @@ class DoctorModel {
       '${firstName.isEmpty ? '' : firstName[0]}${lastName.isEmpty ? '' : lastName[0]}'
           .toUpperCase();
 
-  /// "Mon, Tue, Wed" for the card subtitle.
+  /// Short label for the card: "Mon–Sat", "Every day", or "Mon, Wed, Fri".
+  /// Runs of 3+ days in a row become a range.
   String get workingDaysLabel {
     const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    final days = [...workingDays]..sort();
-    return days.where((d) => d >= 0 && d < 7).map((d) => names[d]).join(', ');
+    final days = workingDays.where((d) => d >= 0 && d < 7).toSet().toList()..sort();
+    if (days.length == 7) return 'Every day';
+
+    final parts = <String>[];
+    var start = 0;
+    for (var i = 1; i <= days.length; i++) {
+      // End of a run of consecutive days?
+      if (i == days.length || days[i] != days[i - 1] + 1) {
+        final run = days.sublist(start, i);
+        parts.add(run.length >= 3
+            ? '${names[run.first]}–${names[run.last]}'
+            : run.map((d) => names[d]).join(', '));
+        start = i;
+      }
+    }
+    return parts.join(', ');
   }
+
+  /// Not working that day (weekly day off or on leave). The server has the
+  /// final say; this only greys out days in the date picker.
+  bool isOffOn(String isoDay) =>
+      unavailableDates.contains(isoDay) ||
+      (workingDays.isNotEmpty && !workingDays.contains(Dates.weekday(isoDay)));
 }

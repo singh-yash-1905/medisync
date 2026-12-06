@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/repository/appointment_repo/appointment_repository.dart';
 import '../../../../core/repository/doctor_repo/doctor_repository.dart';
 import '../../../../core/widgets/status_views.dart';
+import '../../../appointments/presentation/bloc/visits_bloc.dart';
+import '../../../appointments/presentation/bloc/visits_event.dart';
+import '../../../appointments/presentation/pages/visits_tab.dart';
 import '../../../auth/data/user_model.dart';
+import '../../../booking/presentation/pages/booking_screen.dart';
+import '../../../doctors/data/doctor_model.dart';
 import '../../../doctors/presentation/bloc/doctor_bloc.dart';
 import '../../../doctors/presentation/bloc/doctor_event.dart';
 import '../../../doctors/presentation/pages/doctors_tab.dart';
@@ -33,6 +39,38 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  // Created here (not with BlocProvider(create:)) because this State also
+  // needs it: after a booking we refresh the visits list ourselves.
+  // We created it, so we close it in dispose().
+  VisitsBloc? _visitsBloc;
+
+  static const _visitsTab = 1; // patient tabs: Home, Visits, Profile
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.user.isPatient) {
+      _visitsBloc = VisitsBloc(context.read<AppointmentRepository>())..add(const VisitsRequested());
+    }
+  }
+
+  @override
+  void dispose() {
+    _visitsBloc?.close();
+    super.dispose();
+  }
+
+  Future<void> _openBooking({DoctorModel? doctor}) async {
+    final message = await BookingScreen.open(context, patient: widget.user, doctor: doctor);
+    if (message == null || !mounted) return; // backed out without booking
+
+    _visitsBloc?.add(const VisitsRequested());
+    setState(() => _index = _visitsTab);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   List<_Tab> _tabsFor(UserModel user) {
     final profile = _Tab('Profile', Icons.person_outline_rounded, Icons.person_rounded,
         ProfileTab(user: user));
@@ -42,18 +80,9 @@ class _HomeShellState extends State<HomeShell> {
     return switch (user.role) {
       'Patient' => [
           _Tab('Home', Icons.home_outlined, Icons.home_rounded,
-              DoctorsTab(greetingName: user.firstName)),
-          const _Tab(
-            'Visits',
-            Icons.event_note_outlined,
-            Icons.event_note_rounded,
-            ComingSoonView(
-              icon: Icons.event_available_rounded,
-              title: 'Your visits',
-              message: 'Booking with time slots, your upcoming visits and prescriptions '
-                  'arrive in the next update.',
-            ),
-          ),
+              DoctorsTab(greetingName: user.firstName, onBook: (d) => _openBooking(doctor: d))),
+          _Tab('Visits', Icons.event_note_outlined, Icons.event_note_rounded,
+              VisitsTab(onBook: _openBooking)),
           profile,
         ],
       'Doctor' => [
@@ -105,29 +134,42 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final tabs = _tabsFor(widget.user);
     final index = _index.clamp(0, tabs.length - 1);
+    final onVisits = widget.user.isPatient && index == _visitsTab;
+
+    Widget shell = Scaffold(
+      appBar: AppBar(title: Text(tabs[index].label == 'Home' ? 'MediSync' : tabs[index].label)),
+      // IndexedStack keeps every tab alive, so switching tabs doesn't reload them.
+      body: IndexedStack(index: index, children: [for (final t in tabs) t.page]),
+      floatingActionButton: onVisits
+          ? FloatingActionButton.extended(
+              onPressed: _openBooking,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Book a visit'),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
+          for (final t in tabs)
+            NavigationDestination(
+              icon: Icon(t.icon),
+              selectedIcon: Icon(t.selectedIcon),
+              label: t.label,
+            ),
+        ],
+      ),
+    );
+
+    // BlocProvider.value shares a bloc we own; it won't close it for us.
+    if (_visitsBloc != null) shell = BlocProvider.value(value: _visitsBloc!, child: shell);
 
     // DoctorBloc lives as long as the home screen and is created only when a
     // tab first needs it (BlocProvider is lazy by default).
     return BlocProvider(
       create: (context) =>
           DoctorBloc(context.read<DoctorRepository>())..add(const DoctorsRequested()),
-      child: Scaffold(
-        appBar: AppBar(title: Text(tabs[index].label == 'Home' ? 'MediSync' : tabs[index].label)),
-        // IndexedStack keeps every tab alive, so switching tabs doesn't reload them.
-        body: IndexedStack(index: index, children: [for (final t in tabs) t.page]),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: [
-            for (final t in tabs)
-              NavigationDestination(
-                icon: Icon(t.icon),
-                selectedIcon: Icon(t.selectedIcon),
-                label: t.label,
-              ),
-          ],
-        ),
-      ),
+      child: shell,
     );
   }
 }

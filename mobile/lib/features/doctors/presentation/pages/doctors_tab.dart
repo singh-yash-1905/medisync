@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/status_views.dart';
+import '../../data/doctor_model.dart';
 import '../bloc/doctor_bloc.dart';
 import '../bloc/doctor_event.dart';
 import '../bloc/doctor_state.dart';
@@ -12,9 +13,12 @@ import '../widgets/doctor_card.dart';
 /// Browse doctors by department. Patients see it as their home tab
 /// (with a greeting); staff see it as a plain "Doctors" tab.
 class DoctorsTab extends StatelessWidget {
-  const DoctorsTab({super.key, this.greetingName});
+  const DoctorsTab({super.key, this.greetingName, this.onBook});
 
   final String? greetingName;
+
+  /// Set for patients: shows a "Book" button on each doctor card.
+  final void Function(DoctorModel doctor)? onBook;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +98,10 @@ class DoctorsTab extends StatelessWidget {
                       sliver: SliverList.separated(
                         itemCount: visible.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) => DoctorCard(doctor: visible[i]),
+                        itemBuilder: (_, i) => DoctorCard(
+                          doctor: visible[i],
+                          onBook: onBook == null ? null : () => onBook!(visible[i]),
+                        ),
                       ),
                     ),
                   ],

@@ -44,8 +44,8 @@ flutter test
 | Phase | Status | What |
 |---|---|---|
 | 1 | ✅ | Splash + saved login, patient/staff login, sign-up, demo logins, logout, role-based tabs, doctors by department, profile |
-| 2 | next | Patient: book with time slots, my visits, cancel, prescriptions |
-| 3 | | Doctor: today's queue, patient summary, write prescriptions |
+| 2 | ✅ | Patient: book with live time slots, upcoming/past visits, cancel, prescriptions |
+| 3 | next | Doctor: today's queue, patient summary, write prescriptions |
 | 4 | | Reception: appointments, status updates, walk-in booking. Admin: analytics |
 
 ## Folder map
@@ -63,7 +63,10 @@ lib/
   features/
     auth/      data/ (UserModel, RegisterRequest)   presentation/ (AuthBloc, DemoCubit, pages, widgets)
     doctors/   data/ (DoctorModel)                  presentation/ (DoctorBloc, DoctorsTab, widgets)
+    booking/   data/ (TimeSlot, SlotDay, BookingRequest)  presentation/ (BookingBloc, BookingScreen, date strip, slots)
+    appointments/  data/ (AppointmentModel)          presentation/ (VisitsBloc, VisitsTab, cards)
+    prescriptions/ data/ (PrescriptionModel)         presentation/ (PrescriptionCubit, PrescriptionScreen)
     home/      presentation/pages/home_shell.dart   (tabs per role)
     profile/   presentation/pages/profile_tab.dart
-test/          ApiClient and AuthBloc tests with a fake server (no internet needed)
+test/          24 tests (API client, login, booking, visits, models) with a fake server, no internet needed
 ```

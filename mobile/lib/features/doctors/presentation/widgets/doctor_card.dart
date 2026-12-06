@@ -6,9 +6,10 @@ import '../../../../core/widgets/status_views.dart';
 import '../../data/doctor_model.dart';
 
 class DoctorCard extends StatelessWidget {
-  const DoctorCard({super.key, required this.doctor});
+  const DoctorCard({super.key, required this.doctor, this.onBook});
 
   final DoctorModel doctor;
+  final VoidCallback? onBook; // patients only; staff see no button
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +49,17 @@ class DoctorCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (onBook != null) ...[
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                onPressed: onBook,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                child: const Text('Book'),
+              ),
+            ],
           ],
         ),
       ),

@@ -250,9 +250,151 @@ No more commenting URLs in and out (Vahan keeps `ngrokUrl`, `developmentUrl`,
 
 ---
 
-## Recipe: adding a feature (what Phase 2 will do)
+## Phase 2 lessons (booking, visits, prescriptions)
 
-Example: "My visits" for patients.
+## 10. Form state: one class with `copyWith`
+
+Lesson 4 used *sealed* states (`Loading` / `Loaded` / `Error`): the screen is in
+exactly **one** of those at a time.
+
+A form is different. The booking screen holds **many independent things at once**:
+the department, the doctor, the day, whether the slots are loading, the chosen time,
+whether we're submitting. Splitting that into sealed classes would explode
+(`DoctorChosenSlotsLoadingNotSubmitting`...). So `BookingState` is **one class**,
+and each event changes only its part:
+
+```dart
+emit(state.copyWith(date: () => event.date, time: () => null));
+```
+
+Two enums describe the async parts: `LoadStatus { idle, loading, loaded, failure }`
+for slots and `SubmitStatus { idle, submitting, success, failure }` for the button.
+
+**Why `date: () => event.date` and not `date: event.date`?** With a plain
+`String? date` parameter, `copyWith(date: null)` and `copyWith()` look the same, so
+you could never *clear* a field. Passing a function fixes it:
+- leave it out: keep the old value
+- `() => null`: clear it
+- `() => '2026-12-07'`: set it
+
+**Rule of thumb:** a screen that *shows* one thing → sealed states. A screen where
+the user *builds up* choices → one state class + `copyWith`.
+
+---
+
+## 11. Race conditions: ignore answers that arrive too late
+
+Tap Monday, then quickly Tuesday. Two requests go out. If Monday's answer arrives
+**after** Tuesday's, a naive BLoC would show Monday's times under Tuesday. The user
+then books a time that doesn't exist.
+
+`BookingBloc._loadSlots` remembers what it asked for and checks again when the answer
+arrives:
+
+```dart
+final day = await _appointments.getSlots(doctorId: doctor.id, date: date);
+if (state.doctor?.id != doctor.id || state.date != date) return; // outdated: drop it
+emit(state.copyWith(slotsStatus: LoadStatus.loaded, slotDay: () => day));
+```
+
+The test `a slow answer for an old day is ignored` proves it: the fake server answers
+the first day **slowly**, so the old answer really does arrive last. To check that a
+test can actually fail, I deleted the `if` line and ran it: it failed (showing the
+old day's `08:00`), then passed again once restored. **A test you've never seen fail
+might not be testing anything.**
+
+(The `bloc_concurrency` package's `restartable()` is another way to do this: it
+cancels the previous handler. The manual check needs no extra package and is easy to
+explain.)
+
+The server is still the real guard: if two people grab the same slot, the database's
+unique index rejects the second booking with **409**. The BLoC then shows the message,
+clears the time and reloads the slots.
+
+---
+
+## 12. Who creates a BLoC, and who closes it?
+
+| Pattern | Who closes it | Used for |
+|---|---|---|
+| `BlocProvider(create: ...)` | the provider, when its widget leaves the screen | `BookingBloc`, `PrescriptionCubit`, `DoctorBloc` |
+| `BlocProvider.value(value: bloc)` | **you** (it only shares it) | `VisitsBloc` in `HomeShell` |
+
+`HomeShell` creates `VisitsBloc` itself in `initState` because it needs to *use* it
+too: after a booking it calls `_visitsBloc.add(VisitsRequested())` and switches
+to the Visits tab. Since it created it, it closes it in `dispose()`.
+
+A screen that owns its BLoC gets a small `open()` helper, so callers can't forget the
+provider:
+
+```dart
+static Future<String?> open(BuildContext context, {required UserModel patient, DoctorModel? doctor}) {
+  return Navigator.of(context).push<String>(MaterialPageRoute(
+    builder: (_) => BlocProvider(
+      create: (context) => BookingBloc(context.read<DoctorRepository>(), context.read<AppointmentRepository>())
+        ..add(BookingStarted(doctorId: doctor?.id)),
+      child: BookingScreen(patient: patient, doctor: doctor),
+    ),
+  ));
+}
+```
+
+Repositories are provided *above* `MaterialApp`, so every pushed route can
+`context.read` them. BLoCs provided *inside* a page are not visible to routes pushed
+from it, which is why each route creates its own.
+
+---
+
+## 13. Returning a result from a screen
+
+The booking screen doesn't know about tabs or the visits list. It just says "done"
+by closing itself with a value:
+
+```dart
+Navigator.of(context).pop(state.message);          // in BookingScreen, on success
+final message = await BookingScreen.open(context, ...); // in HomeShell
+if (message == null) return;                        // user pressed back
+_visitsBloc?.add(const VisitsRequested());
+setState(() => _index = _visitsTab);
+```
+
+Each screen stays reusable: the booking screen could be opened from anywhere.
+
+---
+
+## 14. One-off events: snackbars from state
+
+A snackbar should show **once**, but a state can be rebuilt many times. Use
+`BlocListener` (or the listener half of `BlocConsumer`) with `listenWhen`, so it fires
+only when the relevant part **changes**:
+
+```dart
+listenWhen: (previous, current) => previous.submitStatus != current.submitStatus,
+listener: (context, state) {
+  if (state.submitStatus == SubmitStatus.success) Navigator.of(context).pop(state.message);
+  if (state.submitStatus == SubmitStatus.failure) showSnackBar(state.message);
+},
+```
+
+**Rule:** `builder` draws (it can run any number of times); `listener` *does
+things* (navigate, snackbar, dialog) and runs once per change.
+
+---
+
+## 15. UI-only state stays in the widget
+
+The Upcoming / Past switch on the Visits tab is a `bool` inside `_VisitsTabState`,
+not in `VisitsBloc`. Nothing else in the app cares which list is showing, and the
+data is the same either way (`state.upcoming` / `state.past` are getters on one list).
+
+**Rule:** if only this widget cares and it isn't data from the server, keep it in the
+widget. Examples: a selected tab, password visibility, a text controller.
+
+---
+
+## Recipe: adding a feature (how Phase 2 was built)
+
+Example: "My visits" for patients (now in `features/appointments/`).
 
 1. **Model**: `features/appointments/data/appointment_model.dart` with `fromJson`.
 2. **Repository**: `core/repository/appointment_repo/appointment_repository.dart`
@@ -268,7 +410,7 @@ Example: "My visits" for patients.
 4. **View**: `pages/my_visits_tab.dart` with `BlocBuilder` + `switch (state)`.
 5. **Wire it**: provide the BLoC in `HomeShell` and swap the "Visits"
    `ComingSoonView` for the new tab.
-6. **Test**: a bloc test with `MockClient`, like `auth_bloc_test.dart`.
+6. **Test**: a bloc test with the fake server in `test/helpers/fake_api.dart`, like `visits_and_models_test.dart`.
 
 ## Interview one-liners
 
@@ -276,3 +418,5 @@ Example: "My visits" for patients.
 - *"How does the app authenticate?"* JWT from the same API as the website; the app asks for it with `X-Client: mobile`, keeps it in the Keystore/Keychain and sends it as a Bearer token.
 - *"How do you handle errors?"* One `ApiException` with a user-readable message, raised in one place (`ApiClient`); BLoCs map it to an error state.
 - *"What does `sealed` give you?"* Exhaustive `switch`: the compiler tells you every screen that must handle a new state.
+- *"How do you stop double booking?"* Three layers: the app only offers free slots, it drops outdated slot answers (race), and the database's unique index rejects a second booking (409), after which the app reloads the slots.
+- *"Bloc or Cubit, sealed or copyWith?"* Bloc for many actions, Cubit for one or two; sealed states for screens that show one thing, one class + copyWith for forms.
