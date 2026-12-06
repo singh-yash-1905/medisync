@@ -44,11 +44,11 @@ const Footer = () => {
           <ul className="footer-contact">
             <li>
               <LuMail />
-              <a href="mailto:heysinghyash.1905@gmail.com">heysinghyash.1905@gmail.com</a>
+              <a href="mailto:yashsingh.in19@gmail.com">yashsingh.in19@gmail.com</a>
             </li>
             <li>
               <LuMapPin />
-              <span>Chandigarh, India</span>
+              <span>Delhi NCR, India</span>
             </li>
           </ul>
         </div>

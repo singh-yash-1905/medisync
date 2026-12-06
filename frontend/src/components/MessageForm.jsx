@@ -52,14 +52,14 @@ const MessageForm = () => {
                 <span className="icon"><LuMail /></span>
                 <div>
                   <small>Email</small>
-                  heysinghyash.1905@gmail.com
+                  yashsingh.in19@gmail.com
                 </div>
               </li>
               <li>
                 <span className="icon"><LuMapPin /></span>
                 <div>
                   <small>Location</small>
-                  Chandigarh, India
+                  Delhi NCR, India
                 </div>
               </li>
               <li>
