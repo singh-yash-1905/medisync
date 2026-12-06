@@ -9,6 +9,9 @@ import '../../../appointments/presentation/bloc/visits_event.dart';
 import '../../../appointments/presentation/pages/visits_tab.dart';
 import '../../../auth/data/user_model.dart';
 import '../../../booking/presentation/pages/booking_screen.dart';
+import '../../../doctor_day/presentation/bloc/doctor_day_bloc.dart';
+import '../../../doctor_day/presentation/bloc/doctor_day_event.dart';
+import '../../../doctor_day/presentation/pages/doctor_today_tab.dart';
 import '../../../doctors/data/doctor_model.dart';
 import '../../../doctors/presentation/bloc/doctor_bloc.dart';
 import '../../../doctors/presentation/bloc/doctor_event.dart';
@@ -86,17 +89,7 @@ class _HomeShellState extends State<HomeShell> {
           profile,
         ],
       'Doctor' => [
-          const _Tab(
-            'Today',
-            Icons.today_outlined,
-            Icons.today_rounded,
-            ComingSoonView(
-              icon: Icons.today_rounded,
-              title: "Today's patients",
-              message: "Your day's queue, patient summaries and prescriptions "
-                  'arrive in the next update.',
-            ),
-          ),
+          _Tab('Today', Icons.today_outlined, Icons.today_rounded, DoctorTodayTab(doctor: user)),
           profile,
         ],
       'Receptionist' => [
@@ -164,11 +157,19 @@ class _HomeShellState extends State<HomeShell> {
     // BlocProvider.value shares a bloc we own; it won't close it for us.
     if (_visitsBloc != null) shell = BlocProvider.value(value: _visitsBloc!, child: shell);
 
-    // DoctorBloc lives as long as the home screen and is created only when a
-    // tab first needs it (BlocProvider is lazy by default).
-    return BlocProvider(
-      create: (context) =>
-          DoctorBloc(context.read<DoctorRepository>())..add(const DoctorsRequested()),
+    // These BLoCs live as long as the home screen and are created only when a
+    // tab first needs them (BlocProvider is lazy by default).
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) =>
+              DoctorBloc(context.read<DoctorRepository>())..add(const DoctorsRequested()),
+        ),
+        BlocProvider(
+          create: (context) =>
+              DoctorDayBloc(context.read<AppointmentRepository>())..add(const DoctorDayRequested()),
+        ),
+      ],
       child: shell,
     );
   }

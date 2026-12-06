@@ -392,6 +392,84 @@ widget. Examples: a selected tab, password visibility, a text controller.
 
 ---
 
+## Phase 3 lessons (the doctor's day and consultation)
+
+## 16. Two requests at once: `Future.wait` + list destructuring
+
+The consultation screen needs the visit **and** the patient's history. Asking one
+after the other takes two round trips; `Future.wait` sends both together and waits
+for both (about half the time on a slow network):
+
+```dart
+final [visitData, historyData] = await Future.wait([
+  _api.get('/prescription/appointment/$appointmentId'),
+  _api.get('/prescription/history/$appointmentId'),
+]);
+```
+
+`final [a, b] = list;` is a Dart 3 **list pattern**: it unpacks a two-item list into
+two variables in one line. If either request fails, `Future.wait` throws that
+`ApiException`, and the Cubit shows the error, the same as for a single request.
+
+---
+
+## 17. Big forms: text in controllers, loading and saving in the Cubit
+
+The prescription form has ~30 text fields, plus medicine rows you can add and remove.
+Putting every keystroke through a BLoC event would be a lot of code for nothing.
+The split used here:
+
+| Lives in | What |
+|---|---|
+| `TextEditingController`s in the screen's State | the text being typed (Flutter's normal tool for it) |
+| `ConsultationCubit` | loading the visit/history, saving, the save status and errors |
+| `PrescriptionDraft` (a plain model) | the snapshot sent to the Cubit when the doctor taps Save |
+
+So the View still never calls a repository; it just collects the controllers' text
+into a `PrescriptionDraft` and calls `cubit.save(draft)`.
+
+Controllers must be **disposed**. Each medicine row is a small class
+(`MedicineRowControllers`) that owns its 5 controllers and a `FocusNode`, with its
+own `dispose()`, called when the row is removed and when the screen closes.
+
+`ValueListenableBuilder` rebuilds a small widget whenever a controller's text changes,
+which is how the quick-pick chips under "When" show which one is selected without
+`setState` on the whole screen.
+
+---
+
+## 18. Races again, with a request counter
+
+Lesson 11 compared "what I asked for" with "what's selected now". The doctor's day
+uses an even simpler version: number every request and only accept the answer to the
+latest one.
+
+```dart
+final request = ++_latestRequest;
+final day = await _repository.getDoctorDay(date: date);
+if (request == _latestRequest) emit(DoctorDayLoaded(day)); // older answers are dropped
+```
+
+There's one more detail: "next day" must count from the day **being loaded**, not
+the one on screen. Otherwise two quick taps, sent while the first is still loading,
+would both mean "tomorrow". `_targetDate` tracks that. The test `two quick "next day"
+taps...` failed (showing 8 Dec instead of 9 Dec) when the guard was removed, which
+proves it tests something real.
+
+---
+
+## 19. Opening the phone dialer: `url_launcher`
+
+`core/utils/phone.dart` opens the dialer with a `tel:` link. The doctor still taps
+**Call**, so nothing is dialled by surprise.
+
+Android 11+ hides other apps from yours unless you declare what you want to open,
+so `AndroidManifest.xml` lists it under `<queries>` (an `intent` with action `DIAL`
+and scheme `tel`). Forget this, and on newer phones the button silently does
+nothing. That's a classic "works on my emulator" bug.
+
+---
+
 ## Recipe: adding a feature (how Phase 2 was built)
 
 Example: "My visits" for patients (now in `features/appointments/`).
@@ -420,3 +498,4 @@ Example: "My visits" for patients (now in `features/appointments/`).
 - *"What does `sealed` give you?"* Exhaustive `switch`: the compiler tells you every screen that must handle a new state.
 - *"How do you stop double booking?"* Three layers: the app only offers free slots, it drops outdated slot answers (race), and the database's unique index rejects a second booking (409), after which the app reloads the slots.
 - *"Bloc or Cubit, sealed or copyWith?"* Bloc for many actions, Cubit for one or two; sealed states for screens that show one thing, one class + copyWith for forms.
+- *"How does the app save doctors time?"* The day's queue shows each patient's age, earlier visits, last diagnosis and allergies before they walk in; "Copy last prescription" turns repeat visits (BP, diabetes) into a quick review; follow-ups due are listed with a call button.

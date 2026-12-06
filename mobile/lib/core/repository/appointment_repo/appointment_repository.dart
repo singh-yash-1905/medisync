@@ -1,5 +1,6 @@
 import '../../../features/appointments/data/appointment_model.dart';
 import '../../../features/booking/data/booking_models.dart';
+import '../../../features/doctor_day/data/doctor_day_model.dart';
 import '../../network/api_client.dart';
 
 class AppointmentRepository {
@@ -28,4 +29,17 @@ class AppointmentRepository {
 
   Future<void> cancel(String appointmentId) =>
       _api.put('/appointment/patient/cancel/$appointmentId');
+
+  // ---- Doctor ----
+
+  /// The doctor's queue for a day (today if no date), with patient summaries
+  /// and follow-ups due.
+  Future<DoctorDay> getDoctorDay({String? date}) async {
+    final data = await _api.get('/appointment/doctor/today', query: date == null ? null : {'date': date});
+    return DoctorDay.fromJson(data);
+  }
+
+  /// Accepted, No-show, ... (the server checks it's the doctor's own patient).
+  Future<void> updateStatus(String appointmentId, String status) =>
+      _api.put('/appointment/update/$appointmentId', {'status': status});
 }

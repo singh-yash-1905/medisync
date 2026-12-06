@@ -45,8 +45,8 @@ flutter test
 |---|---|---|
 | 1 | ✅ | Splash + saved login, patient/staff login, sign-up, demo logins, logout, role-based tabs, doctors by department, profile |
 | 2 | ✅ | Patient: book with live time slots, upcoming/past visits, cancel, prescriptions |
-| 3 | next | Doctor: today's queue, patient summary, write prescriptions |
-| 4 | | Reception: appointments, status updates, walk-in booking. Admin: analytics |
+| 3 | ✅ | Doctor: day queue with patient summaries, confirm / no-show, follow-ups due (tap to call), consultation with history, copy last prescription, write / edit prescriptions |
+| 4 | next | Reception: appointments, status updates, walk-in booking. Admin: analytics |
 
 ## Folder map
 
@@ -66,7 +66,9 @@ lib/
     booking/   data/ (TimeSlot, SlotDay, BookingRequest)  presentation/ (BookingBloc, BookingScreen, date strip, slots)
     appointments/  data/ (AppointmentModel)          presentation/ (VisitsBloc, VisitsTab, cards)
     prescriptions/ data/ (PrescriptionModel)         presentation/ (PrescriptionCubit, PrescriptionScreen)
+    doctor_day/    data/ (DoctorDay, QueuePatient, FollowUp)  presentation/ (DoctorDayBloc, DoctorTodayTab)
+    consultation/  data/ (PrescriptionDraft, HistoryVisit)    presentation/ (ConsultationCubit, ConsultationScreen, medicine editor)
     home/      presentation/pages/home_shell.dart   (tabs per role)
     profile/   presentation/pages/profile_tab.dart
-test/          24 tests (API client, login, booking, visits, models) with a fake server, no internet needed
+test/          31 tests (API client, login, booking, visits, doctor day, consultation, models) with a fake server
 ```
