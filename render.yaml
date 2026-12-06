@@ -27,6 +27,9 @@ services:
         value: 1 # Render's load balancer
       - key: CLINIC_TIMEZONE
         value: Asia/Kolkata
+      # Database inside the Atlas cluster (this wins over any name in MONGO_URI).
+      - key: DB_NAME
+        value: medisync-live
       # Public demo: one-click "Try as Doctor/Receptionist/Admin/Patient" logins,
       # demo data refreshed on every start. Set to false for a real clinic.
       - key: DEMO_MODE
